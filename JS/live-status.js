@@ -16,16 +16,16 @@
     };
 
     var ERROR_LABELS = {
-        not_configured: "未配置密钥",
-        not_logged_in: "Codex 未登录",
-        reauth_required: "Codex 登录已过期",
-        auth_failed: "密钥失效",
-        account_mismatch: "账号不匹配",
-        network_error: "网络异常",
-        timeout: "请求超时",
-        rate_limited: "请求过于频繁",
-        bad_response: "数据格式异常",
-        bad_json: "数据不是合法 JSON"
+        not_configured: "API key not configured",
+        not_logged_in: "Codex not signed in",
+        reauth_required: "Codex session expired",
+        auth_failed: "API key rejected",
+        account_mismatch: "Account mismatch",
+        network_error: "Network error",
+        timeout: "Request timed out",
+        rate_limited: "Rate limited",
+        bad_response: "Unexpected response",
+        bad_json: "Invalid JSON"
     };
 
     var config = resolveConfig();
@@ -152,7 +152,7 @@
         var number = Number(value);
         if (!Number.isFinite(number)) return "—";
         try {
-            return new Intl.NumberFormat("zh-CN", {
+            return new Intl.NumberFormat("en-US", {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             }).format(number);
@@ -170,63 +170,63 @@
 
     function relative(ms) {
         var seconds = Math.max(0, Math.floor(ms / 1000));
-        if (seconds < 60) return "刚刚";
+        if (seconds < 60) return "just now";
         var minutes = Math.floor(seconds / 60);
-        if (minutes < 60) return minutes + " 分钟前";
+        if (minutes < 60) return minutes + " min ago";
         var hours = Math.floor(minutes / 60);
-        if (hours < 24) return hours + " 小时前";
+        if (hours < 24) return hours + " hr ago";
         var days = Math.floor(hours / 24);
-        if (days < 30) return days + " 天前";
-        return new Date(Date.now() - ms).toLocaleDateString("zh-CN");
+        if (days < 30) return days + (days === 1 ? " day ago" : " days ago");
+        return new Date(Date.now() - ms).toLocaleDateString("en-US");
     }
 
     function formatDuration(totalSeconds) {
         var seconds = Math.max(0, Math.floor(totalSeconds));
         var days = Math.floor(seconds / 86400);
-        if (days > 0) return days + " 天";
+        if (days > 0) return days + (days === 1 ? " day" : " days");
         var hours = Math.floor(seconds / 3600);
         if (hours > 0) {
             var minutesPart = Math.floor((seconds % 3600) / 60);
-            return minutesPart > 0 ? hours + " 小时 " + minutesPart + " 分" : hours + " 小时";
+            return minutesPart > 0 ? hours + " hr " + minutesPart + " min" : hours + " hr";
         }
         var minutes = Math.floor(seconds / 60);
-        if (minutes > 0) return minutes + " 分钟";
-        return "不到 1 分钟";
+        if (minutes > 0) return minutes + " min";
+        return "less than a minute";
     }
 
     function resetText(iso, demoMinutes) {
-        if (state.demo) return formatDuration(demoMinutes * 60) + "后重置";
+        if (state.demo) return "Resets in " + formatDuration(demoMinutes * 60);
         var timestamp = Date.parse(iso || "");
-        if (!Number.isFinite(timestamp)) return "重置时间未知";
+        if (!Number.isFinite(timestamp)) return "Reset time unknown";
         var difference = timestamp - Date.now();
-        if (difference <= 0) return "重置时间已到";
-        return formatDuration(difference / 1000) + "后重置";
+        if (difference <= 0) return "Reset time reached";
+        return "Resets in " + formatDuration(difference / 1000);
     }
 
     function setAge(element, iso, demoMinutes) {
         if (!element) return;
         if (state.demo) {
             element.setAttribute("data-stale", "false");
-            setText(element, "更新于 " + demoMinutes + " 分钟前 · 演示");
+            setText(element, "Updated " + demoMinutes + " min ago · demo");
             return;
         }
         var timestamp = Date.parse(iso || "");
         if (!Number.isFinite(timestamp)) {
             element.removeAttribute("data-stale");
-            setText(element, "更新时间未知");
+            setText(element, "Update time unknown");
             return;
         }
         var difference = Math.max(0, Date.now() - timestamp);
         var stale = difference > (Number(config.staleAfterSeconds) || 86400) * 1000;
         element.setAttribute("data-stale", stale ? "true" : "false");
-        setText(element, "更新于 " + relative(difference) + (stale ? " · 可能已过期" : ""));
+        setText(element, "Updated " + relative(difference) + (stale ? " · possibly stale" : ""));
     }
 
     function errorLabel(code) {
-        if (!code) return "更新失败";
+        if (!code) return "Update failed";
         var key = String(code);
-        if (/^http_\d+$/.test(key)) return "服务返回 " + key.slice(5);
-        return ERROR_LABELS[key] || "更新失败";
+        if (/^http_\d+$/.test(key)) return "Server returned " + key.slice(5);
+        return ERROR_LABELS[key] || "Update failed";
     }
 
     function renderUnknown(metric, label) {
@@ -252,16 +252,16 @@
         if (!metric || !metric.value) return;
         var level = isObject(battery) ? Number(battery.level) : NaN;
         if (!Number.isFinite(level)) {
-            renderUnknown(metric, "等待手机上报");
+            renderUnknown(metric, "Waiting for phone report");
             return;
         }
         level = clamp(level, 0, 100);
         setText(metric.value, String(Math.round(level)));
         setText(metric.unit, "%");
         var charging = isObject(battery) && (battery.charging === true || battery.charging === "true");
-        setText(metric.sub, charging ? (level >= 100 ? "已充满" : "充电中") : "未充电");
+        setText(metric.sub, charging ? (level >= 100 ? "Fully charged" : "Charging") : "Not charging");
         var tone = level <= 20 ? "bad" : level <= 40 ? "warn" : "good";
-        setMeter(metric, level, tone, "手机电量");
+        setMeter(metric, level, tone, "Phone battery");
         setAge(metric.age, battery.updatedAt, 2);
     }
 
@@ -269,14 +269,14 @@
         var metric = els.deepseek;
         if (!metric || !metric.value) return;
         if (!isObject(deepseek)) {
-            renderUnknown(metric, "暂无数据");
+            renderUnknown(metric, "No data");
             return;
         }
         var total = Number(deepseek.total);
         var hasValue = Number.isFinite(total);
         var reason = deepseek.ok === false ? errorLabel(deepseek.error) : "";
         if (!hasValue) {
-            renderUnknown(metric, reason || "暂无数据");
+            renderUnknown(metric, reason || "No data");
             if (reason) setFlags(metric, [{ label: reason, tone: "warn" }]);
             return;
         }
@@ -287,15 +287,15 @@
         var parts = [];
         var granted = Number(deepseek.granted);
         var toppedUp = Number(deepseek.toppedUp);
-        if (Number.isFinite(granted)) parts.push("赠送 " + formatMoney(granted));
-        if (Number.isFinite(toppedUp)) parts.push("充值 " + formatMoney(toppedUp));
+        if (Number.isFinite(granted)) parts.push("Granted " + formatMoney(granted));
+        if (Number.isFinite(toppedUp)) parts.push("Topped up " + formatMoney(toppedUp));
         if (reason) parts.push(reason);
-        setText(metric.sub, parts.length ? parts.join(" · ") : "余额可用");
+        setText(metric.sub, parts.length ? parts.join(" · ") : "Balance available");
 
         var flags = [];
-        if (deepseek.available === false) flags.push({ label: "余额不足", tone: "bad" });
-        else if (deepseek.available === true) flags.push({ label: "可用", tone: "ok" });
-        if (reason) flags.push({ label: "更新失败", tone: "warn" });
+        if (deepseek.available === false) flags.push({ label: "Insufficient balance", tone: "bad" });
+        else if (deepseek.available === true) flags.push({ label: "Available", tone: "ok" });
+        if (reason) flags.push({ label: "Update failed", tone: "warn" });
         setFlags(metric, flags);
         setAge(metric.age, deepseek.updatedAt, 2);
     }
@@ -304,7 +304,7 @@
         var metric = els[metricName];
         if (!metric || !metric.value) return;
         if (!isObject(codex)) {
-            renderUnknown(metric, "暂无数据");
+            renderUnknown(metric, "No data");
             return;
         }
         var reason = codex.ok === false ? errorLabel(codex.error) : "";
@@ -315,7 +315,7 @@
         if (!Number.isFinite(used) && Number.isFinite(remaining)) used = 100 - remaining;
 
         if (!Number.isFinite(remaining)) {
-            renderUnknown(metric, reason || "暂无额度数据");
+            renderUnknown(metric, reason || "No quota data");
             if (reason) setFlags(metric, [{ label: reason, tone: "warn" }]);
             return;
         }
@@ -328,18 +328,18 @@
         var demoMinutes = metricName === "codex5" ? 133 : 3 * 24 * 60;
         var reset = resetText(hasWindow ? windowData.resetAt : null, demoMinutes);
         var sub = codex.limitReached === true && remaining <= 0
-            ? "额度已用尽 · " + reset
-            : "已用 " + Math.round(used) + "% · " + reset;
+            ? "Quota exhausted · " + reset
+            : "Used " + Math.round(used) + "% · " + reset;
         if (reason) sub += " · " + reason;
         setText(metric.sub, sub);
 
         var tone = remaining <= 10 ? "bad" : remaining <= 30 ? "warn" : "good";
-        var label = metricName === "codex5" ? "Codex 5 小时额度" : "Codex 本周额度";
+        var label = metricName === "codex5" ? "Codex 5-hour quota" : "Codex weekly quota";
         setMeter(metric, remaining, tone, label);
 
         var flags = [];
-        if (reason) flags.push({ label: "更新失败", tone: "warn" });
-        if (codex.limitReached === true) flags.push({ label: "额度已用尽", tone: "bad" });
+        if (reason) flags.push({ label: "Update failed", tone: "warn" });
+        if (codex.limitReached === true) flags.push({ label: "Quota exhausted", tone: "bad" });
         setFlags(metric, flags);
         setAge(metric.age, codex.updatedAt, 3);
     }
@@ -354,14 +354,14 @@
     function updateLastSync() {
         if (!els.lastSync) return;
         if (state.demo) {
-            setText(els.lastSync, "上次同步：演示数据");
+            setText(els.lastSync, "Last sync: demo data");
             return;
         }
         if (!state.lastFetchAt) {
-            setText(els.lastSync, "上次同步：—");
+            setText(els.lastSync, "Last sync: —");
             return;
         }
-        setText(els.lastSync, "上次同步：" + relative(Math.max(0, Date.now() - state.lastFetchAt)));
+        setText(els.lastSync, "Last sync: " + relative(Math.max(0, Date.now() - state.lastFetchAt)));
     }
 
     function urlFor(kind) {
@@ -421,7 +421,7 @@
         state.loading = false;
         if (els.refresh) {
             els.refresh.disabled = false;
-            els.refresh.textContent = "刷新";
+            els.refresh.textContent = "Refresh";
         }
         updateLastSync();
     }
@@ -450,13 +450,13 @@
         if (anyOk) {
             state.lastFetchAt = Date.now();
             if (state.demo) {
-                setConnection("demo", "已连接");
+                setConnection("demo", "Connected");
             } else {
                 setConnection(statusOk && batteryOk ? "ok" : "partial",
-                    statusOk && batteryOk ? "已连接" : "部分数据不可用");
+                    statusOk && batteryOk ? "Connected" : "Some data unavailable");
             }
         } else {
-            setConnection("error", "暂时无法获取");
+            setConnection("error", "Data temporarily unavailable");
         }
     }
 
@@ -464,10 +464,10 @@
         if (state.loading) return;
         state.loading = true;
         state.lastAttemptAt = Date.now();
-        setConnection("loading", manual ? "刷新中…" : "连接中…");
+        setConnection("loading", manual ? "Refreshing…" : "Connecting…");
         if (els.refresh) {
             els.refresh.disabled = true;
-            els.refresh.textContent = "刷新中…";
+            els.refresh.textContent = "Refreshing…";
         }
 
         Promise.all([fetchJson(urlFor("status")), fetchJson(urlFor("battery"))]).then(function (results) {
@@ -503,6 +503,8 @@
         if (section) section.hidden = true;
         var link = document.querySelector('.navbar a[href="#status"]');
         if (link && link.parentNode) link.parentNode.hidden = true;
+        var heroLink = document.querySelector('#myButtons2 a[href="#status"]');
+        if (heroLink) heroLink.hidden = true;
     }
 
     function init() {

@@ -2,9 +2,9 @@ function addScript(url) {
     document.write("<script language=javascript src=./config/config.js></script>");
 }
 addScript();
-//不使用配置文件请注释点上面代码
+// To skip the config file, comment out the line above.
 
-//星光依旧灿烂，激情仍然燃烧。因为有梦想，所以我存在。你在你的领域里不惜青春，我在我的道路上不知疲倦。
+// Render the hero action links defined in config.buttons.
 $(function () {
     if (config) {
         $(".name").html(config.name);
@@ -35,6 +35,21 @@ $(function () {
         });
         $(".others-section").css("background", "url(" + config.url[3] + ")");
         $(".desc").html(config.skills_description);
+
+        if (config.buttons) {
+            for (let i = 0; i < config.buttons.length; i++) {
+                let href = config.buttons[i][0];
+                let label = config.buttons[i][1];
+                let newTab = config.buttons[i][2] === true;
+                let link = $("<a></a>")
+                    .attr("href", href)
+                    .addClass("hvr-bounce-to-right animate__backInRight")
+                    .text(label);
+                if (newTab) link.attr("target", "_blank").attr("rel", "noopener noreferrer");
+                // Keep whitespace between inline links so they can wrap on narrow screens.
+                $("#myButtons2").append(link, " ");
+            }
+        }
         //------E-------
 
 
@@ -74,9 +89,9 @@ $(function () {
                 e.append("<div class=\"col-md-4\">\n" +
                     "    <div class=\"porfolio-image img-raised\" data-aos=\"fade-up\"\n" +
                     "         data-aos-anchor-placement=\"top-bottom\">\n" +
-                    "        <a href=\"" + url + "\" title=\"点击查看详细信息\">\n" +
+                    "        <a href=\"" + url + "\" title=\"View details\">\n" +
                     "            <figure class=\"portfolio-section-main\">\n" +
-                    "                <img src=\"" + img + "\" alt=\"Image\" />\n" +
+                    "                <img src=\"" + img + "\" alt=\"\" />\n" +
                     "                <figcaption>\n" +
                     "                    <div class=\"h4\">" + projectName + "</div>\n" +
                     "                    <p>" + brief + "</p>\n" +
@@ -151,7 +166,7 @@ $(function () {
                 let url = config.icon[i][1];
                 let desc = config.icon[i][2];
                 $(".icon-insert").append(
-                    "<a class=\"my-tooltip\" href=\"" + url + "\" title=\"访问我的社交平台\">\n" +
+                    "<a class=\"my-tooltip\" href=\"" + url + "\" title=\"Visit my social profile\">\n" +
                     "    <img src=\"" + img + "\" alt=\"\">\n" +
                     "    <span class=\"my-tooltiptext\">" + desc + "</span>\n" +
                     "</a>"
@@ -207,8 +222,8 @@ $(function () {
 
         content = content.replace(new RegExp('\n', 'g'), '%0d%0a');
 
-        // if (confirm("你确定要向" + who + "放送邮件吗?") == true) {
-        //     location="mailto:sample@fly63.com?subject=test&cc=sample@hotmail.com&subject=主题&body=内容";
+        // if (confirm("Send this email to " + config.email + "?") == true) {
+        //     location = "mailto:" + config.email + "?subject=" + subject + "&body=" + content;
         // }
         location = "mailto:" + config.email + "?subject=" + subject + "&body=" + content;
     }
@@ -216,7 +231,7 @@ $(function () {
 
 
 
-    // ---- 座右铭字缓出效果 -----
+    // ---- Motto typing effect -----
     var text = "Build useful things, then explain them clearly.";
     var length = text.length;
     let index = 0;
@@ -261,7 +276,7 @@ $(function () {
 
 
 
-    //--- 绑定按钮特效和文字淡入淡出 ---
+    //--- Bind button effects and text fade-in ---
     $(".self-intro").fadeIn(3000);
     $(".hvr-bounce-to-right").fadeIn(3000);
 

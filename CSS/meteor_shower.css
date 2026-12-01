@@ -11,7 +11,7 @@
     background: transparent;
     position: absolute;
     opacity: 0;
-    /*过渡动画*/
+    /* Transition animation */
     animation: star-fall 3s linear;
 }
 
@@ -22,7 +22,7 @@
     border-width: 0px 90px 2px 90px;
     border-color: transparent transparent transparent rgba(255, 255, 255, .5);
     box-shadow: 0 0 1px 0 rgba(255, 255, 255, .1);
-    /*变形*/
+    /* Transform */
     transform: rotate(225deg) translate3d(1px, 3px, 0);
     transform-origin: 0% 100%;
 }

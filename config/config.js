@@ -1,7 +1,7 @@
 var config = {
     /* Demo profile data for the template. Replace as needed. */
-    name: "Example Name",
-    sex: "?",
+    name: "Wujinjun",
+    sex: "M",
     age: "...",
     phone: '<a href="https://example.com" target="_blank">example</a>',
     email: "example@example.com",
@@ -18,7 +18,7 @@ var config = {
         "Good documentation compounds engineering impact."
     ],
 
-    welcome: "Backend / Systems Engineer<br>Go · Java · Distributed Systems<br>Go / Java backend builder<br>Glad to have you here.",
+    welcome: "Backend / Systems Engineer<br>Python · C++ · Shell · Networking<br>Glad to have you here.",
 
     /* Hero section links. Keep in sync with .nav.navbar-nav in index.html. */
     buttons: [
@@ -31,8 +31,8 @@ var config = {
         ["#contact", "Contact", false]
     ],
 
-    about: "<p>Hi, I'm ? (example_name), focused on ...</p>" +
-        "<p>Subscribe to my newsletter for updates on backend engineering and distributed systems.</p>" +
+    about: "<p>Hi, I'm wujinjun, focused on ???</p>" +
+        // "<p>Subscribe to my newsletter for updates on backend engineering and distributed systems.</p>" +
         "<p>Star & Fork</p>",
 
     skills: [
@@ -62,29 +62,35 @@ var config = {
     ],
 
     work: [
-        ["2026 — Present", "<br>Open-source builder",
+        ["202x — Present", "<br>0. Open-source builder",
             "<p><strong>Independent engineering work</strong></p>" +
             "<p>Package practical backend assets and learning material for public reuse, including starters, checklists, notes, and documentation improvements.</p>" +
             "<p>Emphasis: clean service structure, operational clarity, and reusable engineering patterns.</p>"
         ],
-        ["2026 — Present", "<br>Documentation contributor",
+        ["202x — Present", "<br>1. Documentation contributor",
             "<p><strong>OSS engineering contributions</strong></p>" +
-            "<p>Actively contribute small but real fixes, behavior clarifications, and developer-experience improvements across urfave/cli, chi, GitHub Docs, Docker Docs, OpenTelemetry Go, Prometheus, and Vue docs.</p>" +
+            "<p>Actively contribute small but real fixes, behavior clarifications, and developer-experience improvements, e.g. Better-Cave-Worlds.</p>" +
             "<p>Focus on accuracy, developer experience, and making complex systems easier to understand.</p>"
+        ],
+        ["202x — Present", "<br>2. Issues Contributor",
+            "<p><strong>Issues Contributor (FR, Bug fix ...)</strong></p>" +
+            "<p>Create meaningful issue reports and contribute to bug fixes and feature requests.</p>" +
+            "<p>axel, BiglyBT, netdata, android_kernel_oneplus_sm8650, AdguardFilters, baritone ...</p>"
         ]
     ],
 
     others: [
-        ["2026-06", "Example task 1", "Description of a task or achievement, such as contributing to open-source projects or building reusable engineering assets."],
-        ["2026-06", "Example task 2", "Description of another task or achievement, such as maintaining a personal technical site or publishing notes on backend engineering."],
-        ["2026-06", "Example task 3", "Description of a third task or achievement, such as participating in community discussions or writing technical articles."],
-        ["2026-06", "Example task 4", "Description of a fourth task or achievement, such as mentoring junior engineers or organizing technical workshops."]
+        ["2026-06", "Task 0", " "],
+        // ["2026-06", "Example task 1", "Description of a task or achievement, such as contributing to open-source projects or building reusable engineering assets."],
+        // ["2026-06", "Example task 2", "Description of another task or achievement, such as maintaining a personal technical site or publishing notes on backend engineering."],
+        // ["2026-06", "Example task 3", "Description of a third task or achievement, such as participating in community discussions or writing technical articles."],
+        // ["2026-06", "Example task 4", "Description of a fourth task or achievement, such as mentoring junior engineers or organizing technical workshops."]
     ],
 
     icon: [
-        ["./svg/github.svg", "https://github.com/example_name", "GitHub profile"],
-        ["./svg/博客.svg", "https://example_name.github.io/", "Technical blog"],
-        ["./svg/github.svg", "https://example_name.github.io/support/#from-resume", "Support via WeChat / Alipay"]
+        ["./svg/github.svg", "https://github.com/wujinjun-MC", "GitHub profile"],
+        ["./svg/博客.svg", "https://wujinjun-mc.github.io/", "Resume (This Site)"],
+        ["./svg/github.svg", "https://example_name.github.io/support/#from-resume", "Support via WeChat / Alipay (Removed Upstream's)"]
     ],
 
     url: [

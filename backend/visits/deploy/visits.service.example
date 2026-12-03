@@ -1,0 +1,39 @@
+# systemd unit for the visitor counter API.
+#
+# Install as /etc/systemd/system/visits.service after copying the Python files
+# to /opt/visits and creating /var/lib/visits and /etc/visits/visits.env as
+# described in backend/visits/README.md. Then:
+#
+#   systemctl daemon-reload
+#   systemctl enable --now visits
+#   systemctl status visits
+
+[Unit]
+Description=Visitor counter API
+Documentation=https://github.com/wujinjun-MC/wujinjun-mc.github.io/tree/master/backend/visits
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=visits
+Group=visits
+WorkingDirectory=/opt/visits
+EnvironmentFile=/etc/visits/visits.env
+
+# Fail early on a bad allowlist or other configuration mistake.
+ExecStartPre=/usr/bin/python3 /opt/visits/server.py --check-config
+ExecStart=/usr/bin/python3 -u /opt/visits/server.py
+
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/visits
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+[Install]
+WantedBy=multi-user.target

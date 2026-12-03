@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "demo": true,
+  "generatedAt": "2026-12-03T00:00:00.000Z",
+  "sources": [
+    {
+      "id": "primary",
+      "label": "Primary node",
+      "note": "Independent deployment",
+      "stats": {
+        "ok": true,
+        "schemaVersion": 1,
+        "origin": "https://wujinjun-mc.github.io",
+        "trackingSince": "2026-10-01",
+        "generatedAt": "2026-12-03T00:00:00.000Z",
+        "totals": { "views": 12480, "visitors": 3162 },
+        "today": { "date": "2026-12-03", "views": 31, "visitors": 12 }
+      }
+    },
+    {
+      "id": "backup",
+      "label": "Backup node",
+      "note": "Independent deployment",
+      "stats": {
+        "ok": true,
+        "schemaVersion": 1,
+        "origin": "https://wujinjun-mc.github.io",
+        "trackingSince": "2026-11-15",
+        "generatedAt": "2026-12-03T00:00:00.000Z",
+        "totals": { "views": 684, "visitors": 153 },
+        "today": { "date": "2026-12-03", "views": 4, "visitors": 2 }
+      }
+    }
+  ]
+}

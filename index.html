@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="./CSS/bootstrap.min.css">
     <link rel="stylesheet" href="./CSS/personal-info-main.css">
     <link rel="stylesheet" href="./CSS/live-status.css">
+    <link rel="stylesheet" href="./CSS/visits.css">
     <link rel="stylesheet" href="./CSS/personal-info-animate.css">
     <link rel="stylesheet" href="./CSS/animate.min.css">
     <link href="./CSS/aos.css" rel="stylesheet">
@@ -46,6 +47,7 @@
                         <ul class="nav navbar-nav">
                             <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
                             <li class="nav-item"><a class="nav-link" href="#status">Status</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#visits">Visitors</a></li>
                             <li class="nav-item"><a class="nav-link" href="#skill">Skills</a></li>
                             <li class="nav-item"><a class="nav-link" href="#project">Projects</a></li>
                             <li class="nav-item"><a class="nav-link" href="#work">Work</a></li>
@@ -88,7 +90,7 @@
 
                         <div class="intro-container bb">
                             <span class="info self-intro ">
-                                DS Y3<br>
+                                Geek Choice!<br>
                                 Glad to have you here.
                             </span>
                         </div>
@@ -253,6 +255,21 @@
                 </div>
 
                 <p class="status-note">Data is collected on a schedule by the local machine; each card shows when its value last changed. Only aggregate values are shown — no keys or account credentials.</p>
+            </div>
+        </section>
+
+        <section class="visits-section" id="visits" aria-labelledby="visits-title">
+            <div class="container">
+                <h2 class="section-title" id="visits-title">Visitors</h2>
+                <p class="visits-subtitle">Independent self-hosted counters. Each source is counted separately; values are never merged.</p>
+                <div class="visits-meta">
+                    <span class="visits-connection" id="visits-connection" data-state="loading" role="status" aria-live="polite">Connecting…</span>
+                    <button type="button" class="visits-refresh" id="visits-refresh" aria-label="Refresh visitor counts">Refresh</button>
+                    <span class="visits-demo" id="visits-demo" hidden>Demo Data</span>
+                </div>
+                <div class="visits-grid" id="visits-grid"></div>
+                <p class="visits-note">No cookies or accounts. Unique visitors are estimated from a one-way hash of network metadata; automated traffic may be included.</p>
+                <noscript><p class="visits-empty">Visitor statistics require JavaScript.</p></noscript>
             </div>
         </section>
 
@@ -435,6 +452,7 @@
 <script src="./JS/aos.js"></script>
 <script src="./JS/personal-info-main.js"></script>
 <script src="./JS/live-status.js"></script>
+<script src="./JS/visits.js"></script>
 <script>
     AOS.init();
 </script>

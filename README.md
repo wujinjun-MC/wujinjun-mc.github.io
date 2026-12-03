@@ -20,6 +20,7 @@
     - [x] Google Analytics
     - [ ] [fathom](https://github.com/usefathom/fathom)
     - [ ] Other self-hosted ones (backup)
+    - [x] Self-hosted visitor counter (Python + nginx, per-origin, multi-source) — see [backend/visits/README.md](backend/visits/README.md)
 - [ ] Animations
 - [ ] Multi-page support
 - [ ] Links

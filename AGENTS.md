@@ -5,7 +5,7 @@
 - This repository is the owner's personal résumé / portfolio site, intended for `https://wujinjun-mc.github.io/`.
 - Git remote: `https://github.com/wujinjun-MC/wujinjun-mc.github.io`.
 - The site is adapted from `happysnaker/Resume`. Preserve applicable attribution, `LICENSE`, and `THIRD_PARTY_NOTICES.md`.
-- It is a static site: HTML, CSS, JavaScript, and bundled frontend libraries. The résumé itself has no package manifest or build step; `backend/status/` is a small dependency-free Node helper, and `.github/workflows/phone-battery.yml` is the only workflow. GitHub Pages settings are outside this repository and have not been verified.
+- It is a static site: HTML, CSS, JavaScript, and bundled frontend libraries. The résumé itself has no package manifest or build step; `backend/status/` is a small dependency-free Node helper, `backend/visits/` is a dependency-free Python visitor counter API, and `.github/workflows/phone-battery.yml` is the only workflow. GitHub Pages settings are outside this repository and have not been verified.
 - `README.md` records plans for résumé, blog, and CSI205 use. Treat unchecked goals as plans, not implemented features.
 
 ## File map
@@ -73,3 +73,13 @@ These observations describe the checked-in content, not verified facts about the
 - Review placeholder occurrences with `rg -n 'Example|example_name|example\.com|example@example\.com' index.html config/config.js`; assess matches in context rather than replacing them indiscriminately.
 - Run `git diff --check` and review the final diff. Documentation-only edits do not require UI tests.
 - Report what was actually checked and any remaining limitations. A local preview does not verify external link availability, analytics delivery, GitHub Pages configuration, or email delivery.
+
+## Visitor counter
+
+- `JS/visits.js` and `CSS/visits.css`: renderer for the **Visitors** section between Live Status and Skills. It reads `config.visitorStats`, calls `<endpoint>/api/hit` once per page load for tracking sources, then refreshes with `<endpoint>/api/stats`; `?demo=1` loads `data/visits.example.json` and sends no hits. Render API data with `textContent`, never `innerHTML`.
+- `config/config.js`: `visitorStats.sources` lists independent backend base URLs, labels, `track`, and notes. Counts are never merged; empty endpoints are skipped, and when no source is configured the section shows a neutral empty state. `enabled: false` hides the section, navbar item, and hero link.
+- `backend/visits/`: dependency-free Python 3.8+ HTTP API and SQLite store (`server.py`, `config.py`, `store.py`), stdlib `unittest` tests, and `deploy/` examples for nginx rate limiting/HTTPS and systemd. It partitions counters by exact request `Origin`, deduplicates visitors with a salted HMAC, and stores no raw IPs or User-Agents. See `backend/visits/README.md`.
+- `backend/visits/data/` (database, WAL files, salt) is server-side only and git-ignored. Never commit it, the environment file, or the salt.
+- `data/visits.example.json` is a demo fixture only; real visitor data lives on the deployed backend, not in the repository.
+- Validation for this area: `node --check JS/visits.js`, `node --check config/config.js`, `python -m py_compile backend/visits/server.py backend/visits/config.py backend/visits/store.py`, `python -m unittest discover -s backend/visits/tests -v`, and `python backend/visits/server.py --check-config` with `VISITS_ALLOWED_ORIGINS` set. Use `git check-ignore backend/visits/data/visits.db` before committing.
+- nginx must set `X-Real-IP` and the service must run with `VISITS_TRUST_PROXY=1`; otherwise every visitor appears to be loopback and dedupe collapses. Keep the Python port bound to loopback.

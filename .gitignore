@@ -5,3 +5,6 @@ backend/status/.collect.log
 
 # Temporary files written by the atomic JSON helper.
 *.tmp
+
+# Visitor counter database, WAL files, and salt (server-side only).
+backend/visits/data/

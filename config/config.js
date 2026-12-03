@@ -24,6 +24,7 @@ var config = {
     buttons: [
         ["#about", "About", false],
         ["#status", "Status", false],
+        ["#visits", "Visitors", false],
         ["#skill", "Skills", false],
         ["#project", "Projects", false],
         ["#work", "Work", false],
@@ -112,5 +113,32 @@ var config = {
             status: "./data/status.example.json",
             battery: "./data/battery.example.json"
         }
+    },
+
+    /* Visitor counter. Each source is an independent backend deployment;
+       counts are never synchronized or merged. Set endpoint to the backend
+       base URL (for example "https://stats.your-domain.example") and add as
+       many sources as needed. Empty endpoints are skipped. */
+    visitorStats: {
+        enabled: true,
+        refreshSeconds: 60,
+        respectDoNotTrack: true,
+        demoEndpoint: "./data/visits.example.json",
+        sources: [
+            {
+                id: "primary",
+                label: "Primary node",
+                endpoint: "",
+                track: true,
+                note: "Self-hosted counter"
+            },
+            {
+                id: "backup",
+                label: "Backup node",
+                endpoint: "",
+                track: true,
+                note: "Self-hosted counter"
+            }
+        ]
     }
 }

@@ -1,4 +1,4 @@
-# nginx site for the visitor counter API.
+# nginx site for the visitor counter API - Mode A: public IP + nginx TLS.
 #
 # Install as /etc/nginx/sites-available/visits.conf, then:
 #   ln -s /etc/nginx/sites-available/visits.conf /etc/nginx/sites-enabled/visits.conf
@@ -8,6 +8,9 @@
 #   visits.example.com   with your API domain
 #   127.0.0.1:8090       with VISITS_BIND/VISITS_PORT from the service env
 #   the certificate paths if certbot uses different names
+#
+# For a host without a public IP, use nginx-visits-tunnel.conf.example with
+# Cloudflare Tunnel instead; that profile listens on 127.0.0.1:8080 over HTTP.
 #
 # The rate-limit zones referenced below are defined in
 # /etc/nginx/conf.d/visits-limits.conf (the http context).

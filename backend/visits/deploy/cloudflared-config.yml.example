@@ -1,0 +1,39 @@
+# Optional /etc/cloudflared/config.yml excerpt for a locally-managed
+# Cloudflare Tunnel (Mode B).
+#
+# If the tunnel is managed in the Cloudflare dashboard, add a Public Hostname
+# instead:
+#
+#   Subdomain:     visits
+#   Domain:        example.com
+#   Service type:  HTTP
+#   URL:           127.0.0.1:8080
+#
+# Locally-managed tunnels also need a proxied DNS record for the hostname:
+#   cloudflared tunnel route dns <TUNNEL-NAME-OR-UUID> visits.example.com
+#
+# Never commit the tunnel UUID, credentials JSON, or connector token.
+
+tunnel: <TUNNEL-UUID>
+credentials-file: /etc/cloudflared/<TUNNEL-UUID>.json
+
+# QUIC over UDP 7844 is the default. If outbound UDP is blocked, use:
+#   protocol: http2
+# (TCP 7844 to Cloudflare's edge).
+protocol: quic
+
+ingress:
+  # Add this rule before any existing catch-all rules. Do not replace the
+  # routes for other services on the same tunnel.
+  - hostname: visits.example.com
+    service: http://127.0.0.1:8080
+
+  # Optional: reject non-API paths at the tunnel as well. nginx already
+  # returns 404 for them.
+  # - hostname: visits.example.com
+  #   path: ^/api/
+  #   service: http://127.0.0.1:8080
+
+  # Required final catch-all. If this tunnel already has other hostnames,
+  # keep their rules above and leave exactly one final 404 rule.
+  - service: http_status:404

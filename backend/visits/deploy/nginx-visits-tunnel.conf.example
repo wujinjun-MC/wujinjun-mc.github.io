@@ -1,0 +1,80 @@
+# nginx origin for the visitor counter behind Cloudflare Tunnel (Mode B).
+#
+# Topology:
+#   Browser -> Cloudflare edge (HTTPS) -> existing cloudflared -> this nginx
+#           -> Python API on 127.0.0.1:8090
+#
+# Install as /etc/nginx/sites-available/visits-tunnel.conf, then:
+#   ln -s /etc/nginx/sites-available/visits-tunnel.conf /etc/nginx/sites-enabled/visits-tunnel.conf
+#   nginx -t && systemctl reload nginx
+#
+# Do not enable the Mode A TLS site config on the same public hostname. This
+# listener is loopback-only and has no TLS; Cloudflare terminates public TLS.
+#
+# The rate-limit zones referenced below are shared with Mode A and defined in
+# /etc/nginx/conf.d/visits-limits.conf (the http context).
+#
+# If cloudflared does not run on this host, or runs in Docker without host
+# networking, adjust set_real_ip_from and make sure a firewall allows only the
+# tunnel host to reach the listener.
+
+server {
+    listen 127.0.0.1:8080;
+    server_name _;
+    server_tokens off;
+
+    # cloudflared is the only client, so CF-Connecting-IP can be trusted.
+    # The realip module rewrites $remote_addr before limit_req/limit_conn and
+    # before X-Real-IP is forwarded to the Python API.
+    set_real_ip_from 127.0.0.1;
+    set_real_ip_from ::1;
+    real_ip_header CF-Connecting-IP;
+
+    # The access log shows the restored client IP. Keep retention appropriate
+    # for your privacy policy.
+    access_log /var/log/nginx/visits-tunnel.access.log;
+
+    location = /api/hit {
+        limit_req zone=visits_hit burst=5 nodelay;
+        limit_conn visits_conn 5;
+        client_max_body_size 1k;
+
+        proxy_pass http://127.0.0.1:8090;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 10s;
+        proxy_send_timeout 10s;
+    }
+
+    location = /api/stats {
+        limit_req zone=visits_stats burst=20 nodelay;
+        limit_conn visits_conn 10;
+
+        proxy_pass http://127.0.0.1:8090;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 10s;
+        proxy_send_timeout 10s;
+    }
+
+    # Health is checked directly on 127.0.0.1:8090. Because cloudflared also
+    # connects from loopback, exposing /healthz here would make it public.
+    location = /healthz {
+        return 404;
+    }
+
+    # The tunnel exposes only the API. CORS headers come from Python.
+    location / {
+        return 404;
+    }
+}

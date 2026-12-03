@@ -12,7 +12,7 @@ page can show several independent counters at once.
 - Standard library only: `http.server`, `sqlite3`, `hmac`, `secrets`.
 - No cookies, no accounts, no raw IP or User-Agent storage.
 - Site separation by exact `Origin` (with a `Referer` fallback).
-- TLS, HTTP rate limiting, and request-size limits are handled by nginx.
+- TLS is handled by nginx (Mode A) or Cloudflare (Mode B); HTTP rate limiting and request-size limits are handled by nginx.
 - Python 3.8+ is sufficient. Confirm `sqlite3` is importable:
 
 ```bash
@@ -21,6 +21,10 @@ python3 -c "import sqlite3; print(sqlite3.sqlite_version)"
 
 ## Architecture
 
+Two edge layouts are supported; both reach the same Python service.
+
+Mode A (public IP):
+
 ```
 Browser (GitHub Pages)
   ├─ GET  /api/stats ───────────────┐
@@ -28,6 +32,25 @@ Browser (GitHub Pages)
                                     ▼
                             nginx (443, TLS, 429 limits)
                                     │  proxy_set_header X-Real-IP
+                                    ▼
+                         visits.service (127.0.0.1:8090)
+                                    │
+                                    ▼
+                    SQLite: counters per origin
+```
+
+Mode B (no public IP, Cloudflare Tunnel):
+
+```
+Browser (GitHub Pages, HTTPS)
+  ├─ GET  /api/stats ───────────────┐
+  └─ POST /api/hit (once per load) ─┤
+                                    ▼
+                     Cloudflare edge (public HTTPS)
+                                    │  existing Cloudflare Tunnel (outbound)
+                                    ▼
+                    nginx (127.0.0.1:8080, HTTP, 429 limits)
+                                    │  realip restores CF-Connecting-IP
                                     ▼
                          visits.service (127.0.0.1:8090)
                                     │
@@ -47,7 +70,7 @@ increment anything.
 | `GET` | `/api/stats` | `200` snapshot for the requesting origin |
 | `POST` | `/api/hit` | `200` updated snapshot after counting one page load |
 | `OPTIONS` | `/api/hit`, `/api/stats` | `204` CORS preflight headers |
-| `GET` | `/healthz` | `200` `{"ok":true,"schemaVersion":1}` (nginx allows loopback only) |
+| `GET` | `/healthz` | `200` `{"ok":true,"schemaVersion":1}` (loopback only; Mode B checks it directly on 8090) |
 
 Snapshot:
 
@@ -201,10 +224,19 @@ Tests (stdlib `unittest`):
 python3 -m unittest discover -s backend/visits/tests -v
 ```
 
-## Deployment (Debian/Ubuntu + systemd + nginx)
+## Deployment modes
 
-The examples use `/opt/visits`, `/var/lib/visits`, `/etc/visits/visits.env`,
-and `visits.example.com`. Adjust every path and name.
+| Mode | Use when | Public ports | Public TLS |
+| --- | --- | --- | --- |
+| A | The host has a public IP | 80/443 (or only 443 after the initial certificate) | nginx + Let's Encrypt |
+| B | The host has no public IP | none | Cloudflare edge through an existing Cloudflare Tunnel |
+
+The service setup is shared: complete **Shared service setup** first, then
+follow Mode A or Mode B for the edge. The examples use `/opt/visits`,
+`/var/lib/visits`, `/etc/visits/visits.env`, and `visits.example.com`. Adjust
+every path and name.
+
+## Shared service setup
 
 ### 1. User and directories
 
@@ -256,6 +288,10 @@ journalctl -u visits -f
 
 The unit validates configuration before starting, runs as `visits`, and only
 allows writes under `/var/lib/visits`.
+
+## Mode A: public IP + nginx TLS
+
+The following steps require a public IP and open ports 80/443.
 
 ### 4. nginx and TLS
 
@@ -335,7 +371,7 @@ Tune the rates in `/etc/nginx/conf.d/visits-limits.conf` for your traffic. A
 `429` is expected when a client floods the endpoint; the page shows that source
 as unavailable and retries on its normal refresh interval.
 
-### 5. Verify
+### 5. Verify (Mode A)
 
 ```bash
 curl -i -H "Origin: https://wujinjun-mc.github.io" \
@@ -356,6 +392,202 @@ curl -i -H "Origin: https://evil.example" \
 sudo -u visits sqlite3 /var/lib/visits/visits.db \
   "SELECT origin, views, visitors FROM totals ORDER BY views DESC;"
 ```
+
+## Deployment without a public IP (Mode B)
+
+Use this mode when the host cannot accept inbound connections. Cloudflare
+terminates public HTTPS, the existing Cloudflare Tunnel connects outbound, and
+nginx listens only on loopback. There is no certbot, no public port, and no
+nginx TLS.
+
+### 1. Shared setup
+
+Complete the **Shared service setup** steps 1-3. Keep `VISITS_TRUST_PROXY=1`;
+nginx will restore the real client IP from `CF-Connecting-IP` and forward it
+as `X-Real-IP`.
+
+### 2. nginx origin
+
+Install nginx and the SQLite client if they are not present:
+
+```bash
+sudo apt update
+sudo apt install nginx sqlite3
+```
+
+Install the shared rate-limit zones and the tunnel profile:
+
+```bash
+sudo install -m 0644 backend/visits/deploy/nginx-visits-limits.conf \
+  /etc/nginx/conf.d/visits-limits.conf
+sudo install -m 0644 backend/visits/deploy/nginx-visits-tunnel.conf.example \
+  /etc/nginx/sites-available/visits-tunnel.conf
+sudoedit /etc/nginx/sites-available/visits-tunnel.conf
+sudo ln -s /etc/nginx/sites-available/visits-tunnel.conf \
+  /etc/nginx/sites-enabled/visits-tunnel.conf
+# Remove the Mode A profile if it is enabled on this host.
+sudo rm -f /etc/nginx/sites-enabled/visits.conf
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+The profile:
+
+- listens on `127.0.0.1:8080` only;
+- trusts `CF-Connecting-IP` from loopback and rewrites `$remote_addr` before
+  the rate limits and `X-Real-IP`;
+- proxies only `/api/hit` and `/api/stats`;
+- returns `404` for `/healthz` and every other path.
+
+Verify the listener is not public:
+
+```bash
+ss -ltnp | grep 8080
+# expected: 127.0.0.1:8080
+```
+
+The standard Debian/Ubuntu nginx package includes the realip module. Check it
+with:
+
+```bash
+nginx -V 2>&1 | grep -o with-http_realip_module
+```
+
+If the directive is unavailable, install the standard nginx package; without
+realip, rate limiting falls back to the tunnel's loopback address.
+
+### 3. Existing Cloudflare Tunnel
+
+The tunnel already exists; add the public hostname or ingress rule.
+
+Dashboard-managed tunnel:
+
+1. Cloudflare Zero Trust -> Networks -> Tunnels -> select the tunnel.
+2. Public Hostname -> Add:
+   - Subdomain: `visits`
+   - Domain: your Cloudflare zone
+   - Path: leave empty (recommended)
+   - Service type: `HTTP`
+   - URL: `127.0.0.1:8080`
+3. Save. Cloudflare creates the proxied DNS record.
+
+Locally-managed tunnel: add this rule to `/etc/cloudflared/config.yml` before
+the final catch-all, keep any existing routes, and restart the connector:
+
+```yaml
+- hostname: visits.example.com
+  service: http://127.0.0.1:8080
+- service: http_status:404
+```
+
+If the hostname has no DNS record yet, create the proxied route:
+
+```bash
+cloudflared tunnel route dns <TUNNEL-NAME-OR-UUID> visits.example.com
+```
+
+Alternatively create a proxied CNAME to `<TUNNEL-UUID>.cfargotunnel.com` in
+the Cloudflare DNS dashboard. Dashboard-managed tunnels create this record
+when you save the Public Hostname.
+
+The optional `path: ^/api/` form in
+`backend/visits/deploy/cloudflared-config.yml.example` can reject non-API
+paths at the tunnel as well. Use a dedicated hostname rather than a path
+prefix so the nginx exact locations and the frontend endpoint stay simple.
+The hostname must be on a Cloudflare-managed zone and covered by an edge
+certificate; a first-level subdomain such as `visits.example.com` is covered
+by Universal SSL, while deeper names may require Total TLS.
+
+Outbound transport:
+
+- `cloudflared` uses QUIC/UDP 7844 by default.
+- If outbound UDP is blocked, set `protocol: http2` in the connector config
+  (or `--protocol http2` in the service command) and restart it.
+- Check the connector with `journalctl -u cloudflared -f` (the service name
+  may differ) and the tunnel status in the dashboard.
+
+### 4. Cloudflare edge settings
+
+- Public HTTPS is provided by Cloudflare; do not install or renew certbot for
+  this hostname.
+- Enable SSL/TLS -> Edge Certificates -> Always Use HTTPS.
+- API responses already send `Cache-Control: no-store`. If a Cache Rule or
+  "Cache Everything" is configured, bypass `/api/*`.
+- Do not put Cloudflare Access in front of `/api/*`; the frontend fetch cannot
+  complete an interactive login/challenge.
+- If WAF, Bot Fight Mode, or Under Attack Mode challenges `/api/*`, add a skip
+  rule for that hostname/path. The API must stay reachable without an
+  interactive challenge.
+- HSTS can be enabled at the Cloudflare edge; nginx does not terminate public
+  TLS in this mode.
+
+### 5. Verify (Mode B)
+
+Local origin checks:
+
+```bash
+curl -i -H "Origin: https://wujinjun-mc.github.io" \
+  http://127.0.0.1:8080/api/stats
+
+curl -i -X POST -H "Origin: https://wujinjun-mc.github.io" \
+  http://127.0.0.1:8080/api/hit
+
+# Simulate the edge header. Only local callers can do this.
+curl -i -H "Origin: https://wujinjun-mc.github.io" \
+  -H "CF-Connecting-IP: 203.0.113.7" \
+  http://127.0.0.1:8080/api/hit
+```
+
+The access log should show `203.0.113.7` for the simulated request. Two
+different `CF-Connecting-IP` values with the same User-Agent should produce
+two visitors; repeating one value should only increment views.
+
+Public endpoint checks through the tunnel:
+
+```bash
+curl -i -H "Origin: https://wujinjun-mc.github.io" \
+  https://visits.example.com/api/stats
+
+curl -i -X POST -H "Origin: https://wujinjun-mc.github.io" \
+  https://visits.example.com/api/hit
+
+# Unknown origin: 403, no Access-Control-Allow-Origin
+curl -i -H "Origin: https://evil.example" \
+  https://visits.example.com/api/stats
+
+# Not exposed through the tunnel: both 404
+curl -i https://visits.example.com/healthz
+curl -i https://visits.example.com/
+```
+
+Health stays local:
+
+```bash
+curl -s http://127.0.0.1:8090/healthz
+```
+
+Rate limiting (expect some 429 responses after the burst):
+
+```bash
+for i in $(seq 1 40); do
+  curl -s -o /dev/null -w "%{http_code}\n" \
+    -H "Origin: https://wujinjun-mc.github.io" \
+    https://visits.example.com/api/hit
+done
+```
+
+Frontend: set `config.visitorStats.sources[0].endpoint` to
+`https://visits.example.com`, add the site origin to
+`VISITS_ALLOWED_ORIGINS` if it is not already listed, reload the page, and
+confirm the card updates. Multiple sources remain independent.
+
+### 6. Docker or remote cloudflared
+
+If `cloudflared` runs in Docker without host networking, `127.0.0.1` inside the
+container is not this host. Run the connector with host networking, or bind
+nginx to a private address, allow only the tunnel host/Docker bridge in the
+firewall, and change `set_real_ip_from` to that peer address. The security
+model in this guide assumes only the tunnel can reach the origin listener.
 
 ## Frontend configuration
 
@@ -388,6 +620,8 @@ visitorStats: {
 
 - `endpoint` is the backend base URL, without a trailing slash. The page calls
   `<endpoint>/api/hit` and `<endpoint>/api/stats`.
+- Use the public HTTPS hostname in either mode. In Mode B that is the
+  Cloudflare Tunnel hostname, never `http://127.0.0.1:8080`.
 - `track: false` displays the source without sending it hits.
 - Empty endpoints are skipped. If no endpoint is configured, the section shows
   a neutral empty state and sends no requests.
@@ -422,6 +656,9 @@ one independent counter:
 Each page load sends one hit to every tracking source, so each server maintains
 its own view of the same traffic. Counts can differ if a server is down, rate
 limited, or was deployed later. That is expected by design.
+
+In Mode B, each server can have its own Cloudflare Tunnel hostname; no data is
+shared between tunnels.
 
 One deployment can also serve several sites: the `Origin` header selects the
 counter partition, and CORS only allows listed origins.
@@ -484,12 +721,21 @@ sudo -u visits sqlite3 /var/lib/visits/visits.db \
 
 Application logs contain method, path, status, and origin only. They never
 contain IPs, User-Agents, query strings, or the salt. nginx still logs client
-IPs to `/var/log/nginx/visits.access.log`; apply your normal log rotation and
-retention policy.
+IPs to `/var/log/nginx/visits.access.log` (Mode A) or
+`/var/log/nginx/visits-tunnel.access.log` (Mode B); apply your normal log
+rotation and retention policy.
 
 ## Security and privacy
 
 - The service binds to loopback and is reachable only through nginx.
+- Mode B opens no inbound port: nginx listens on `127.0.0.1:8080` and the
+  existing Cloudflare Tunnel connects outbound to Cloudflare.
+- Mode B trusts `CF-Connecting-IP` only because nginx's peer is the local
+  tunnel. Do not bind that listener to a public interface; local processes can
+  spoof the header by design.
+- Do not put Cloudflare Access or an interactive challenge in front of
+  `/api/*`; the browser fetch cannot complete a login flow.
+- Never commit `cloudflared` credentials, tokens, or local tunnel config.
 - `VISITS_ALLOWED_ORIGINS` is an exact allowlist; unknown origins receive
   `403` without CORS headers.
 - No cookies, browser storage, accounts, or credentials are involved.
@@ -510,18 +756,28 @@ retention policy.
 | Symptom | Check |
 | --- | --- |
 | `403 origin_not_allowed` | The exact page origin is missing from `VISITS_ALLOWED_ORIGINS`; schemes and ports must match. |
-| Every visitor looks like one | `VISITS_TRUST_PROXY` is `0` behind nginx, so all socket peers are loopback. Set it to `1` and confirm nginx sends `X-Real-IP`. |
+| Every visitor looks like one | `VISITS_TRUST_PROXY` is `0`, or Mode B is missing `CF-Connecting-IP`/realip. Set it to `1`; in Mode B confirm `real_ip_header CF-Connecting-IP` and the access log. |
 | `429` responses | nginx rate/connection limits; raise the rates or burst values if legitimate traffic is affected. |
 | `500 internal_error` | `journalctl -u visits`; check `/var/lib/visits` ownership and free space. |
 | `database is locked` at startup | A second process is using the same data directory; stop it. |
 | Card says unavailable | Open the browser network/console panel; check CORS (origin), HTTPS/mixed content, and the backend status. |
 | Empty or zero counts | Call `/api/hit` with curl and an allowed `Origin`; confirm the database row exists. |
 | Service will not start | Run `--check-config` as the service user; check the salt file is valid hex and the data directory is writable. |
-| Certificate renewal fails | `certbot renew --dry-run`; ensure port 80 or the webroot is reachable. |
+| Certificate renewal fails (Mode A) | `certbot renew --dry-run`; ensure port 80 or the webroot is reachable. |
+| Cloudflare 502/1033 | The tunnel or nginx is down; check `systemctl status cloudflared nginx` and `journalctl -u cloudflared`. |
+| Cloudflare 403/1020 or challenge | WAF/Bot Fight/Under Attack Mode is challenging `/api/*`, or the origin allowlist is wrong; add a skip rule for the API hostname/path or fix `VISITS_ALLOWED_ORIGINS`. |
+| `/healthz` or `/` returns 404 through the tunnel | Expected in Mode B; check health directly on `127.0.0.1:8090`. |
+| Stale counts through the tunnel | A Cloudflare Cache Rule is caching the API; bypass `/api/*`, or confirm `Cache-Control: no-store` reaches the edge. |
+| `nginx -t` rejects `set_real_ip_from`/`real_ip_header` | The nginx build lacks the realip module; install the standard Debian/Ubuntu nginx package. |
+| Mode B counts every visitor as one | `CF-Connecting-IP` is missing, realip is not active, or `VISITS_TRUST_PROXY=0`; check the nginx access log for the restored IP. |
+| `cloudflared` cannot reach the origin | If the connector runs in Docker without host networking, `127.0.0.1:8080` is not this host; use host networking or bind/adjust `set_real_ip_from` and the firewall. |
+| QUIC connection fails | Outbound UDP 7844 is blocked; set `protocol: http2` (TCP 7844) and restart the connector. |
+| Certificate error for a deeper hostname | Use a first-level subdomain or enable Cloudflare Total TLS. |
 
 ## Limits
 
 This is a deliberately small service for a personal site. It is not a
 general-purpose analytics platform: there is no bot filtering, attribution,
 geographic breakdown, or cross-server merge, and unique visitors are an
-approximation. One process per data directory is expected.
+approximation. One process per data directory is expected. Mode B additionally
+depends on the Cloudflare edge and the existing tunnel being available.

@@ -8,3 +8,8 @@ backend/status/.collect.log
 
 # Visitor counter database, WAL files, and salt (server-side only).
 backend/visits/data/
+
+# Cloudflare Tunnel local config and credentials (never commit).
+backend/visits/deploy/cloudflared/
+backend/visits/deploy/cloudflared-config.yml
+backend/visits/deploy/*credentials*.json

@@ -305,7 +305,7 @@ Install the rate-limit zones (`/etc/nginx/conf.d/` is inside `http {}`):
 sudo install -m 0644 backend/visits/deploy/nginx-visits-limits.conf /etc/nginx/conf.d/wujinjunmc-ghio-visits-limits.conf
 ```
 
-Create DNS records for `wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com` and open ports 80 and 443. The full
+Create DNS records for `wujinjunmc-ghio-visits.example.com` and open ports 80 and 443. The full
 site config references a Let's Encrypt certificate, so obtain it with a
 temporary HTTP-only config first. Create
 `/etc/nginx/sites-available/wujinjunmc-ghio-visits-bootstrap.conf`:
@@ -314,7 +314,7 @@ temporary HTTP-only config first. Create
 server {
     listen 80;
     listen [::]:80;
-    server_name wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com;
+    server_name wujinjunmc-ghio-visits.example.com;
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -331,7 +331,7 @@ Enable it, request the certificate, then disable the bootstrap config:
 ```bash
 sudo ln -sr /etc/nginx/sites-available/visits-bootstrap.conf /etc/nginx/sites-enabled/wujinjunmc-ghio-visits-bootstrap.conf
 sudo nginx -t && sudo systemctl reload nginx
-sudo certbot certonly --webroot -w /var/www/certbot -d wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com
+sudo certbot certonly --webroot -w /var/www/certbot -d wujinjunmc-ghio-visits.example.com
 sudo rm /etc/nginx/sites-enabled/wujinjunmc-ghio-visits-bootstrap.conf
 ```
 
@@ -367,15 +367,15 @@ as unavailable and retries on its normal refresh interval.
 ### 5. Verify (Mode A)
 
 ```bash
-curl -i -H "Origin: https://wujinjun-mc.github.io" https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/stats
+curl -i -H "Origin: https://wujinjun-mc.github.io" https://wujinjunmc-ghio-visits.example.com/api/stats
 
-curl -i -X POST -H "Origin: https://wujinjun-mc.github.io" https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/hit
+curl -i -X POST -H "Origin: https://wujinjun-mc.github.io" https://wujinjunmc-ghio-visits.example.com/api/hit
 
 # Wrong method: 405 + Allow: POST
-curl -i -H "Origin: https://wujinjun-mc.github.io" https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/hit
+curl -i -H "Origin: https://wujinjun-mc.github.io" https://wujinjunmc-ghio-visits.example.com/api/hit
 
 # Unknown origin: 403, no Access-Control-Allow-Origin
-curl -i -H "Origin: https://evil.example" https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/stats
+curl -i -H "Origin: https://evil.example" https://wujinjunmc-ghio-visits.example.com/api/stats
 
 # Look at the counters (as the service user)
 sudo -u wujinjunmc-ghio-visits sqlite3 /var/lib/wujinjunmc-ghio-visits/visits.db "SELECT origin, views, visitors FROM totals ORDER BY views DESC;"
@@ -460,7 +460,7 @@ Locally-managed tunnel: add this rule to `/etc/cloudflared/config.yml` before
 the final catch-all, keep any existing routes, and restart the connector:
 
 ```yaml
-- hostname: wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com
+- hostname: wujinjunmc-ghio-visits.example.com
   service: http://127.0.0.1:8980
 - service: http_status:404
 ```
@@ -468,7 +468,7 @@ the final catch-all, keep any existing routes, and restart the connector:
 If the hostname has no DNS record yet, create the proxied route:
 
 ```bash
-cloudflared tunnel route dns <TUNNEL-NAME-OR-UUID> wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com
+cloudflared tunnel route dns <TUNNEL-NAME-OR-UUID> wujinjunmc-ghio-visits.example.com
 ```
 
 Alternatively create a proxied CNAME to `<TUNNEL-UUID>.cfargotunnel.com` in
@@ -480,7 +480,7 @@ The optional `path: ^/api/` form in
 paths at the tunnel as well. Use a dedicated hostname rather than a path
 prefix so the nginx exact locations and the frontend endpoint stay simple.
 The hostname must be on a Cloudflare-managed zone and covered by an edge
-certificate; a first-level subdomain such as `wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com` is covered
+certificate; a first-level subdomain such as `wujinjunmc-ghio-visits.example.com` is covered
 by Universal SSL, while deeper names may require Total TLS.
 
 Outbound transport:

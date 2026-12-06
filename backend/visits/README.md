@@ -270,6 +270,7 @@ or `http://localhost:8000` for local preview. The service creates
 Check the configuration as the service user:
 
 ```bash
+. /etc/wujinjunmc-ghio-visits/visits.env
 sudo -u wujinjunmc-ghio-visits /usr/bin/python3 /opt/wujinjunmc-ghio-visits/server.py --check-config
 ```
 

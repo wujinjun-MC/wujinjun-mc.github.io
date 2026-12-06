@@ -1,7 +1,7 @@
 # systemd unit for the visitor counter API.
 #
 # Install as /etc/systemd/system/wujinjunmc-ghio-visits.service after copying the Python files
-# to /opt/wujinjunmc-ghio-visits and creating /var/lib/wujinjunmc-ghio-visits and /etc/wujinjunmc-ghio-visits/wujinjunmc-ghio-visits.env as
+# to /opt/wujinjunmc-ghio-visits and creating /var/lib/wujinjunmc-ghio-visits and /etc/wujinjunmc-ghio-visits/visits.env as
 # described in backend/visits/README.md. Then:
 #
 #   systemctl daemon-reload
@@ -19,7 +19,7 @@ Type=simple
 User=wujinjunmc-ghio-visits
 Group=wujinjunmc-ghio-visits
 WorkingDirectory=/opt/wujinjunmc-ghio-visits
-EnvironmentFile=/etc/wujinjunmc-ghio-visits/wujinjunmc-ghio-visits.env
+EnvironmentFile=/etc/wujinjunmc-ghio-visits/visits.env
 
 # Fail early on a bad allowlist or other configuration mistake.
 ExecStartPre=/usr/bin/python3 /opt/wujinjunmc-ghio-visits/server.py --check-config

@@ -269,7 +269,7 @@
     function updateAge(card) {
         if (!card || !card.lastUpdated) return;
         var text = "Updated " + relative(Math.max(0, Date.now() - card.lastUpdated));
-        if (card.state === "error") text += " · unavailable";
+        if (card.state === "error") text += " · maintaining";
         card.age.textContent = text;
     }
 
@@ -315,7 +315,7 @@
         var key = String(code || "");
         if (/^http_\d+$/.test(key)) return "HTTP " + key.slice(5);
         if (key === "timeout") return "Request timed out";
-        if (key === "network") return "Network error";
+        if (key === "network") return "Check your network";
         if (key === "bad_json" || key === "bad_response") return "Invalid response";
         return "Source unavailable";
     }
@@ -324,7 +324,7 @@
         var label = errorLabel(code);
         card.state = "error";
         card.article.setAttribute("data-state", "error");
-        card.chip.textContent = "Unavailable";
+        card.chip.textContent = "Maintaining";
         card.chip.setAttribute("data-state", "error");
         if (card.lastUpdated) {
             updateAge(card);

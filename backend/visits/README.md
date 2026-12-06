@@ -362,7 +362,7 @@ The example provides:
 
 Tune the rates in `/etc/nginx/conf.d/wujinjunmc-ghio-visits-limits.conf` for your traffic. A
 `429` is expected when a client floods the endpoint; the page shows that source
-as unavailable and retries on its normal refresh interval.
+as unavailable/pending/maintaining and retries on its normal refresh interval.
 
 ### 5. Verify (Mode A)
 
@@ -734,7 +734,7 @@ rotation and retention policy.
 | `429` responses | nginx rate/connection limits; raise the rates or burst values if legitimate traffic is affected. |
 | `500 internal_error` | `journalctl -u wujinjunmc-ghio-visits`; check `/var/lib/wujinjunmc-ghio-visits` ownership and free space. |
 | `database is locked` at startup | A second process is using the same data directory; stop it. |
-| Card says unavailable | Open the browser network/console panel; check CORS (origin), HTTPS/mixed content, and the backend status. |
+| Card says unavailable/pending/maintaining | Open the browser network/console panel; check CORS (origin), HTTPS/mixed content, and the backend status. |
 | Empty or zero counts | Call `/api/hit` with curl and an allowed `Origin`; confirm the database row exists. |
 | Service will not start | Run `--check-config` as the service user; check the salt file is valid hex and the data directory is writable. |
 | Certificate renewal fails (Mode A) | `certbot renew --dry-run`; ensure port 80 or the webroot is reachable. |

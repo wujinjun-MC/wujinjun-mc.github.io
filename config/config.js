@@ -126,18 +126,18 @@ var config = {
         demoEndpoint: "./data/visits.example.json",
         sources: [
             {
-                id: "primary",
-                label: "Primary node",
-                endpoint: "",
+                id: "counter1",
+                label: "Primary",
+                endpoint: "https://wujinjunmc-ghio-visits.wujinjun.dpdns.org",
                 track: true,
-                note: "Self-hosted counter"
+                note: "Visitor Counter - Node 1"
             },
             {
-                id: "backup",
-                label: "Backup node",
-                endpoint: "",
+                id: "counter2",
+                label: "Other",
+                endpoint: "https://wujinjunmc-ghio-visits-2.wujinjun.dpdns.org",
                 track: true,
-                note: "Self-hosted counter"
+                note: "Visitor Counter - Node 2"
             }
         ]
     }

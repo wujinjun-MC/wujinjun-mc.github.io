@@ -2,7 +2,7 @@
 #
 # Topology:
 #   Browser -> Cloudflare edge (HTTPS) -> existing cloudflared -> this nginx
-#           -> Python API on 127.0.0.1:8090
+#           -> Python API on 127.0.0.1:8990
 #
 # Install as /etc/nginx/sites-available/wujinjunmc-ghio-visits-tunnel.conf, then:
 #   ln -s /etc/nginx/sites-available/wujinjunmc-ghio-visits-tunnel.conf /etc/nginx/sites-enabled/wujinjunmc-ghio-visits-tunnel.conf
@@ -19,7 +19,7 @@
 # tunnel host to reach the listener.
 
 server {
-    listen 127.0.0.1:8080;
+    listen 127.0.0.1:8980;
     server_name _;
     server_tokens off;
 
@@ -39,7 +39,7 @@ server {
         limit_conn wujinjunmc_ghio_visits_conn 5;
         client_max_body_size 1k;
 
-        proxy_pass http://127.0.0.1:8090;
+        proxy_pass http://127.0.0.1:8990;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_set_header Host $host;
@@ -55,7 +55,7 @@ server {
         limit_req zone=wujinjunmc_ghio_visits_stats burst=20 nodelay;
         limit_conn wujinjunmc_ghio_visits_conn 10;
 
-        proxy_pass http://127.0.0.1:8090;
+        proxy_pass http://127.0.0.1:8990;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_set_header Host $host;
@@ -67,7 +67,7 @@ server {
         proxy_send_timeout 10s;
     }
 
-    # Health is checked directly on 127.0.0.1:8090. Because cloudflared also
+    # Health is checked directly on 127.0.0.1:8990. Because cloudflared also
     # connects from loopback, exposing /healthz here would make it public.
     location = /healthz {
         return 404;

@@ -16,7 +16,7 @@ from typing import FrozenSet, Mapping, Optional
 from urllib.parse import urlsplit
 
 DEFAULT_BIND = "127.0.0.1"
-DEFAULT_PORT = 8090
+DEFAULT_PORT = 8990
 DEFAULT_RETENTION_DAYS = 90
 DEFAULT_MAX_UNIQUE_HASHES = 200000
 

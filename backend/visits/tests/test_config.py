@@ -111,7 +111,7 @@ class LoadConfigTests(unittest.TestCase):
     def test_defaults(self):
         config = load_config(env=self.env, base_dir=self.base_dir)
         self.assertEqual(config.bind, "127.0.0.1")
-        self.assertEqual(config.port, 8090)
+        self.assertEqual(config.port, 8990)
         self.assertEqual(config.data_dir, (self.base_dir / "data").resolve())
         self.assertEqual(config.salt_file, config.data_dir / "salt")
         self.assertEqual(config.allowed_origins, frozenset({"https://site.example"}))

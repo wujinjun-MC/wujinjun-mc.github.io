@@ -6,11 +6,11 @@
 #
 # Replace:
 #   wujinjunmc-ghio-visits.example.com   with your API domain
-#   127.0.0.1:8090       with VISITS_BIND/VISITS_PORT from the service env
+#   127.0.0.1:8990       with VISITS_BIND/VISITS_PORT from the service env
 #   the certificate paths if certbot uses different names
 #
 # For a host without a public IP, use nginx-visits-tunnel.conf.example with
-# Cloudflare Tunnel instead; that profile listens on 127.0.0.1:8080 over HTTP.
+# Cloudflare Tunnel instead; that profile listens on 127.0.0.1:8980 over HTTP.
 #
 # The rate-limit zones referenced below are defined in
 # /etc/nginx/conf.d/wujinjunmc-ghio-visits-limits.conf (the http context).
@@ -58,7 +58,7 @@ server {
         limit_conn wujinjunmc_ghio_visits_conn 5;
         client_max_body_size 1k;
 
-        proxy_pass http://127.0.0.1:8090;
+        proxy_pass http://127.0.0.1:8990;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_set_header Host $host;
@@ -75,7 +75,7 @@ server {
         limit_req zone=wujinjunmc_ghio_visits_stats burst=20 nodelay;
         limit_conn wujinjunmc_ghio_visits_conn 10;
 
-        proxy_pass http://127.0.0.1:8090;
+        proxy_pass http://127.0.0.1:8990;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_set_header Host $host;
@@ -93,7 +93,7 @@ server {
         allow ::1;
         deny all;
 
-        proxy_pass http://127.0.0.1:8090;
+        proxy_pass http://127.0.0.1:8990;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_set_header Host $host;

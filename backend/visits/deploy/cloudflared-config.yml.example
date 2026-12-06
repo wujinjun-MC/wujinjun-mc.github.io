@@ -7,7 +7,7 @@
 #   Subdomain:     wujinjunmc-ghio-visits
 #   Domain:        example.com
 #   Service type:  HTTP
-#   URL:           127.0.0.1:8080
+#   URL:           127.0.0.1:8980
 #
 # Locally-managed tunnels also need a proxied DNS record for the hostname:
 #   cloudflared tunnel route dns <TUNNEL-NAME-OR-UUID> wujinjunmc-ghio-visits.example.com
@@ -26,13 +26,13 @@ ingress:
   # Add this rule before any existing catch-all rules. Do not replace the
   # routes for other services on the same tunnel.
   - hostname: wujinjunmc-ghio-visits.example.com
-    service: http://127.0.0.1:8080
+    service: http://127.0.0.1:8980
 
   # Optional: reject non-API paths at the tunnel as well. nginx already
   # returns 404 for them.
   # - hostname: wujinjunmc-ghio-visits.example.com
   #   path: ^/api/
-  #   service: http://127.0.0.1:8080
+  #   service: http://127.0.0.1:8980
 
   # Required final catch-all. If this tunnel already has other hostnames,
   # keep their rules above and leave exactly one final 404 rule.

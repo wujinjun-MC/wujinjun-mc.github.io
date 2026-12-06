@@ -33,7 +33,7 @@ Browser (GitHub Pages)
                             nginx (443, TLS, 429 limits)
                                     │  proxy_set_header X-Real-IP
                                     ▼
-                  wujinjunmc-ghio-visits.service (127.0.0.1:8090)
+                  wujinjunmc-ghio-visits.service (127.0.0.1:8990)
                                     │
                                     ▼
                     SQLite: counters per origin
@@ -49,10 +49,10 @@ Browser (GitHub Pages, HTTPS)
                      Cloudflare edge (public HTTPS)
                                     │  existing Cloudflare Tunnel (outbound)
                                     ▼
-                    nginx (127.0.0.1:8080, HTTP, 429 limits)
+                    nginx (127.0.0.1:8980, HTTP, 429 limits)
                                     │  realip restores CF-Connecting-IP
                                     ▼
-                  wujinjunmc-ghio-visits.service (127.0.0.1:8090)
+                  wujinjunmc-ghio-visits.service (127.0.0.1:8990)
                                     │
                                     ▼
                     SQLite: counters per origin
@@ -70,7 +70,7 @@ increment anything.
 | `GET` | `/api/stats` | `200` snapshot for the requesting origin |
 | `POST` | `/api/hit` | `200` updated snapshot after counting one page load |
 | `OPTIONS` | `/api/hit`, `/api/stats` | `204` CORS preflight headers |
-| `GET` | `/healthz` | `200` `{"ok":true,"schemaVersion":1}` (loopback only; Mode B checks it directly on 8090) |
+| `GET` | `/healthz` | `200` `{"ok":true,"schemaVersion":1}` (loopback only; Mode B checks it directly on 8990) |
 
 Snapshot:
 
@@ -163,7 +163,7 @@ All configuration is environment based.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `VISITS_BIND` | `127.0.0.1` | Bind address; keep it on loopback behind nginx |
-| `VISITS_PORT` | `8090` | Internal port |
+| `VISITS_PORT` | `8990` | Internal port |
 | `VISITS_DATA_DIR` | `<backend>/data` | Database, salt, and WAL files |
 | `VISITS_ALLOWED_ORIGINS` | required | Comma-separated exact origins |
 | `VISITS_TRUST_PROXY` | `0` | Use `X-Real-IP`; set to `1` behind nginx |
@@ -208,7 +208,7 @@ python3 backend/visits/server.py
 
 2. Serve the site in another terminal with `python serve.py`.
 3. For a real end-to-end check, temporarily set one source endpoint in
-   `config/config.js` to `http://127.0.0.1:8090`, open
+   `config/config.js` to `http://127.0.0.1:8990`, open
    `http://localhost:8000/`, and confirm the card counts one hit. Revert the
    endpoint to `""` afterwards.
 4. Without a local backend, `http://localhost:8000/?demo=1` renders the fixture
@@ -418,7 +418,7 @@ sudo systemctl reload nginx
 
 The profile:
 
-- listens on `127.0.0.1:8080` only;
+- listens on `127.0.0.1:8980` only;
 - trusts `CF-Connecting-IP` from loopback and rewrites `$remote_addr` before
   the rate limits and `X-Real-IP`;
 - proxies only `/api/hit` and `/api/stats`;
@@ -427,8 +427,8 @@ The profile:
 Verify the listener is not public:
 
 ```bash
-ss -ltnp | grep 8080
-# expected: 127.0.0.1:8080
+ss -ltnp | grep 8980
+# expected: 127.0.0.1:8980
 ```
 
 The standard Debian/Ubuntu nginx package includes the realip module. Check it
@@ -453,7 +453,7 @@ Dashboard-managed tunnel:
    - Domain: your Cloudflare zone
    - Path: leave empty (recommended)
    - Service type: `HTTP`
-   - URL: `127.0.0.1:8080`
+   - URL: `127.0.0.1:8980`
 3. Save. Cloudflare creates the proxied DNS record.
 
 Locally-managed tunnel: add this rule to `/etc/cloudflared/config.yml` before
@@ -461,7 +461,7 @@ the final catch-all, keep any existing routes, and restart the connector:
 
 ```yaml
 - hostname: wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com
-  service: http://127.0.0.1:8080
+  service: http://127.0.0.1:8980
 - service: http_status:404
 ```
 
@@ -511,12 +511,12 @@ Outbound transport:
 Local origin checks:
 
 ```bash
-curl -i -H "Origin: https://wujinjun-mc.github.io" http://127.0.0.1:8080/api/stats
+curl -i -H "Origin: https://wujinjun-mc.github.io" http://127.0.0.1:8980/api/stats
 
-curl -i -X POST -H "Origin: https://wujinjun-mc.github.io" http://127.0.0.1:8080/api/hit
+curl -i -X POST -H "Origin: https://wujinjun-mc.github.io" http://127.0.0.1:8980/api/hit
 
 # Simulate the edge header. Only local callers can do this.
-curl -i -H "Origin: https://wujinjun-mc.github.io" -H "CF-Connecting-IP: 203.0.113.7" http://127.0.0.1:8080/api/hit
+curl -i -H "Origin: https://wujinjun-mc.github.io" -H "CF-Connecting-IP: 203.0.113.7" http://127.0.0.1:8980/api/hit
 ```
 
 The access log should show `203.0.113.7` for the simulated request. Two
@@ -541,7 +541,7 @@ curl -i https://wujinjunmc-ghio-visits.example.com/
 Health stays local:
 
 ```bash
-curl -s http://127.0.0.1:8090/healthz
+curl -s http://127.0.0.1:8990/healthz
 ```
 
 Rate limiting (expect some 429 responses after the burst):
@@ -597,7 +597,7 @@ visitorStats: {
 - `endpoint` is the backend base URL, without a trailing slash. The page calls
   `<endpoint>/api/hit` and `<endpoint>/api/stats`.
 - Use the public HTTPS hostname in either mode. In Mode B that is the
-  Cloudflare Tunnel hostname, never `http://127.0.0.1:8080`.
+  Cloudflare Tunnel hostname, never `http://127.0.0.1:8980`.
 - `track: false` displays the source without sending it hits.
 - Empty endpoints are skipped. If no endpoint is configured, the section shows
   a neutral empty state and sends no requests.
@@ -702,7 +702,7 @@ rotation and retention policy.
 ## Security and privacy
 
 - The service binds to loopback and is reachable only through nginx.
-- Mode B opens no inbound port: nginx listens on `127.0.0.1:8080` and the
+- Mode B opens no inbound port: nginx listens on `127.0.0.1:8980` and the
   existing Cloudflare Tunnel connects outbound to Cloudflare.
 - Mode B trusts `CF-Connecting-IP` only because nginx's peer is the local
   tunnel. Do not bind that listener to a public interface; local processes can
@@ -740,11 +740,11 @@ rotation and retention policy.
 | Certificate renewal fails (Mode A) | `certbot renew --dry-run`; ensure port 80 or the webroot is reachable. |
 | Cloudflare 502/1033 | The tunnel or nginx is down; check `systemctl status cloudflared nginx` and `journalctl -u cloudflared`. |
 | Cloudflare 403/1020 or challenge | WAF/Bot Fight/Under Attack Mode is challenging `/api/*`, or the origin allowlist is wrong; add a skip rule for the API hostname/path or fix `VISITS_ALLOWED_ORIGINS`. |
-| `/healthz` or `/` returns 404 through the tunnel | Expected in Mode B; check health directly on `127.0.0.1:8090`. |
+| `/healthz` or `/` returns 404 through the tunnel | Expected in Mode B; check health directly on `127.0.0.1:8990`. |
 | Stale counts through the tunnel | A Cloudflare Cache Rule is caching the API; bypass `/api/*`, or confirm `Cache-Control: no-store` reaches the edge. |
 | `nginx -t` rejects `set_real_ip_from`/`real_ip_header` | The nginx build lacks the realip module; install the standard Debian/Ubuntu nginx package. |
 | Mode B counts every visitor as one | `CF-Connecting-IP` is missing, realip is not active, or `VISITS_TRUST_PROXY=0`; check the nginx access log for the restored IP. |
-| `cloudflared` cannot reach the origin | If the connector runs in Docker without host networking, `127.0.0.1:8080` is not this host; use host networking or bind/adjust `set_real_ip_from` and the firewall. |
+| `cloudflared` cannot reach the origin | If the connector runs in Docker without host networking, `127.0.0.1:8980` is not this host; use host networking or bind/adjust `set_real_ip_from` and the firewall. |
 | QUIC connection fails | Outbound UDP 7844 is blocked; set `protocol: http2` (TCP 7844) and restart the connector. |
 | Certificate error for a deeper hostname | Use a first-level subdomain or enable Cloudflare Total TLS. |
 

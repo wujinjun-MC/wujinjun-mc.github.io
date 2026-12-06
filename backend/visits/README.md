@@ -278,7 +278,7 @@ sudo -u wujinjunmc-ghio-visits bash -c "set -a ; source /etc/wujinjunmc-ghio-vis
 sudo install -m 0644 backend/visits/deploy/visits.service.example /etc/systemd/system/wujinjunmc-ghio-visits.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now wujinjunmc-ghio-visits
-sudo systemctl status wujinjunmc-ghio-visits --no-pager
+sudo systemctl status wujinjunmc-ghio-visits --no-pager -l
 journalctl -u wujinjunmc-ghio-visits -f
 ```
 
@@ -674,7 +674,7 @@ so they may be counted as new.
 ```bash
 sudo install -m 0644 backend/visits/*.py /opt/wujinjunmc-ghio-visits/
 sudo systemctl restart wujinjunmc-ghio-visits
-sudo systemctl status wujinjunmc-ghio-visits --no-pager
+sudo systemctl status wujinjunmc-ghio-visits --no-pager -l
 ```
 
 If a future release changes `PRAGMA user_version`, back up the database first

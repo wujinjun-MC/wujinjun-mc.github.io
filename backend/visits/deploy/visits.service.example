@@ -1,12 +1,12 @@
 # systemd unit for the visitor counter API.
 #
-# Install as /etc/systemd/system/visits.service after copying the Python files
-# to /opt/visits and creating /var/lib/visits and /etc/visits/visits.env as
+# Install as /etc/systemd/system/wujinjunmc-ghio-visits.service after copying the Python files
+# to /opt/wujinjunmc-ghio-visits and creating /var/lib/wujinjunmc-ghio-visits and /etc/wujinjunmc-ghio-visits/wujinjunmc-ghio-visits.env as
 # described in backend/visits/README.md. Then:
 #
 #   systemctl daemon-reload
-#   systemctl enable --now visits
-#   systemctl status visits
+#   systemctl enable --now wujinjunmc-ghio-visits
+#   systemctl status wujinjunmc-ghio-visits
 
 [Unit]
 Description=Visitor counter API
@@ -16,14 +16,14 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=visits
-Group=visits
-WorkingDirectory=/opt/visits
-EnvironmentFile=/etc/visits/visits.env
+User=wujinjunmc-ghio-visits
+Group=wujinjunmc-ghio-visits
+WorkingDirectory=/opt/wujinjunmc-ghio-visits
+EnvironmentFile=/etc/wujinjunmc-ghio-visits/wujinjunmc-ghio-visits.env
 
 # Fail early on a bad allowlist or other configuration mistake.
-ExecStartPre=/usr/bin/python3 /opt/visits/server.py --check-config
-ExecStart=/usr/bin/python3 -u /opt/visits/server.py
+ExecStartPre=/usr/bin/python3 /opt/wujinjunmc-ghio-visits/server.py --check-config
+ExecStart=/usr/bin/python3 -u /opt/wujinjunmc-ghio-visits/server.py
 
 Restart=on-failure
 RestartSec=3
@@ -31,7 +31,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/visits
+ReadWritePaths=/var/lib/wujinjunmc-ghio-visits
 UMask=0077
 Environment=PYTHONDONTWRITEBYTECODE=1
 

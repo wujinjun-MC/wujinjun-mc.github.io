@@ -33,7 +33,7 @@ Browser (GitHub Pages)
                             nginx (443, TLS, 429 limits)
                                     │  proxy_set_header X-Real-IP
                                     ▼
-                         visits.service (127.0.0.1:8090)
+                  wujinjunmc-ghio-visits.service (127.0.0.1:8090)
                                     │
                                     ▼
                     SQLite: counters per origin
@@ -52,7 +52,7 @@ Browser (GitHub Pages, HTTPS)
                     nginx (127.0.0.1:8080, HTTP, 429 limits)
                                     │  realip restores CF-Connecting-IP
                                     ▼
-                         visits.service (127.0.0.1:8090)
+                  wujinjunmc-ghio-visits.service (127.0.0.1:8090)
                                     │
                                     ▼
                     SQLite: counters per origin
@@ -232,8 +232,8 @@ python3 -m unittest discover -s backend/visits/tests -v
 | B | The host has no public IP | none | Cloudflare edge through an existing Cloudflare Tunnel |
 
 The service setup is shared: complete **Shared service setup** first, then
-follow Mode A or Mode B for the edge. The examples use `/opt/visits`,
-`/var/lib/visits`, `/etc/visits/visits.env`, and `visits.example.com`. Adjust
+follow Mode A or Mode B for the edge. The examples use `/opt/wujinjunmc-ghio-visits`,
+`/var/lib/wujinjunmc-ghio-visits`, `/etc/wujinjunmc-ghio-visits/visits.env`, and `wujinjunmc-ghio-visits.example.com`. Adjust
 every path and name.
 
 ## Shared service setup
@@ -241,53 +241,51 @@ every path and name.
 ### 1. User and directories
 
 ```bash
-sudo useradd --system --home /var/lib/visits --shell /usr/sbin/nologin visits || true
-sudo install -d -o visits -g visits -m 0700 /var/lib/visits
-sudo install -d -o visits -g visits -m 0755 /opt/visits
-sudo install -d -o root -g root -m 0755 /etc/visits
+sudo useradd --system --home /var/lib/wujinjunmc-ghio-visits --shell /usr/sbin/nologin wujinjunmc-ghio-visits || true
+sudo install -d -o wujinjunmc-ghio-visits -g wujinjunmc-ghio-visits -m 0700 /var/lib/wujinjunmc-ghio-visits
+sudo install -d -o wujinjunmc-ghio-visits -g wujinjunmc-ghio-visits -m 0755 /opt/wujinjunmc-ghio-visits
+sudo install -d -o root -g root -m 0755 /etc/wujinjunmc-ghio-visits
 ```
 
 ### 2. Code and configuration
 
 ```bash
-sudo install -m 0644 backend/visits/server.py \
-  backend/visits/config.py backend/visits/store.py /opt/visits/
-sudo install -m 0600 -o root -g root \
-  backend/visits/deploy/visits.env.example /etc/visits/visits.env
-sudoedit /etc/visits/visits.env
+sudo install -m 0644 backend/visits/server.py backend/visits/config.py backend/visits/store.py /opt/wujinjunmc-ghio-visits/
+sudo install -m 0600 -o root -g root backend/visits/deploy/visits.env.example /etc/wujinjunmc-ghio-visits/visits.env
+sudoedit /etc/wujinjunmc-ghio-visits/visits.env
 ```
 
 Set at least:
 
 ```dotenv
 VISITS_ALLOWED_ORIGINS=https://wujinjun-mc.github.io
-VISITS_DATA_DIR=/var/lib/visits
+VISITS_DATA_DIR=/var/lib/wujinjunmc-ghio-visits
 VISITS_TRUST_PROXY=1
 ```
 
 Add every site origin that will read this server, for example a custom domain
 or `http://localhost:8000` for local preview. The service creates
-`/var/lib/visits/salt` on first start.
+`/var/lib/wujinjunmc-ghio-visits/salt` on first start.
 
 Check the configuration as the service user:
 
 ```bash
-sudo -u visits /usr/bin/python3 /opt/visits/server.py --check-config
+sudo -u wujinjunmc-ghio-visits /usr/bin/python3 /opt/wujinjunmc-ghio-visits/server.py --check-config
 ```
 
 ### 3. systemd
 
 ```bash
 sudo install -m 0644 backend/visits/deploy/visits.service.example \
-  /etc/systemd/system/visits.service
+  /etc/systemd/system/wujinjunmc-ghio-visits.service
 sudo systemctl daemon-reload
-sudo systemctl enable --now visits
-sudo systemctl status visits --no-pager
-journalctl -u visits -f
+sudo systemctl enable --now wujinjunmc-ghio-visits
+sudo systemctl status wujinjunmc-ghio-visits --no-pager
+journalctl -u wujinjunmc-ghio-visits -f
 ```
 
-The unit validates configuration before starting, runs as `visits`, and only
-allows writes under `/var/lib/visits`.
+The unit validates configuration before starting, runs as `wujinjunmc-ghio-visits`, and only
+allows writes under `/var/lib/wujinjunmc-ghio-visits`.
 
 ## Mode A: public IP + nginx TLS
 
@@ -307,19 +305,19 @@ Install the rate-limit zones (`/etc/nginx/conf.d/` is inside `http {}`):
 
 ```bash
 sudo install -m 0644 backend/visits/deploy/nginx-visits-limits.conf \
-  /etc/nginx/conf.d/visits-limits.conf
+  /etc/nginx/conf.d/wujinjunmc-ghio-visits-limits.conf
 ```
 
-Create DNS records for `visits.example.com` and open ports 80 and 443. The full
+Create DNS records for `wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com` and open ports 80 and 443. The full
 site config references a Let's Encrypt certificate, so obtain it with a
 temporary HTTP-only config first. Create
-`/etc/nginx/sites-available/visits-bootstrap.conf`:
+`/etc/nginx/sites-available/wujinjunmc-ghio-visits-bootstrap.conf`:
 
 ```nginx
 server {
     listen 80;
     listen [::]:80;
-    server_name visits.example.com;
+    server_name wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com;
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -334,11 +332,11 @@ server {
 Enable it, request the certificate, then disable the bootstrap config:
 
 ```bash
-sudo ln -s /etc/nginx/sites-available/visits-bootstrap.conf \
-  /etc/nginx/sites-enabled/visits-bootstrap.conf
+sudo ln -sr /etc/nginx/sites-available/visits-bootstrap.conf \
+  /etc/nginx/sites-enabled/wujinjunmc-ghio-visits-bootstrap.conf
 sudo nginx -t && sudo systemctl reload nginx
-sudo certbot certonly --webroot -w /var/www/certbot -d visits.example.com
-sudo rm /etc/nginx/sites-enabled/visits-bootstrap.conf
+sudo certbot certonly --webroot -w /var/www/certbot -d wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com
+sudo rm /etc/nginx/sites-enabled/wujinjunmc-ghio-visits-bootstrap.conf
 ```
 
 Certbot records the webroot, so renewals keep working through the ACME
@@ -349,9 +347,9 @@ Install and enable the site:
 
 ```bash
 sudo install -m 0644 backend/visits/deploy/nginx-visits-site.conf.example \
-  /etc/nginx/sites-available/visits.conf
-sudoedit /etc/nginx/sites-available/visits.conf
-sudo ln -s /etc/nginx/sites-available/visits.conf /etc/nginx/sites-enabled/visits.conf
+  /etc/nginx/sites-available/wujinjunmc-ghio-visits.conf
+sudoedit /etc/nginx/sites-available/wujinjunmc-ghio-visits.conf
+sudo ln -sr /etc/nginx/sites-available/wujinjunmc-ghio-visits.conf /etc/nginx/sites-enabled/wujinjunmc-ghio-visits.conf
 sudo nginx -t
 sudo systemctl reload nginx
 ```
@@ -367,7 +365,7 @@ The example provides:
 - forwarded client IP headers (`X-Real-IP`, `X-Forwarded-For`) that match
   `VISITS_TRUST_PROXY=1`.
 
-Tune the rates in `/etc/nginx/conf.d/visits-limits.conf` for your traffic. A
+Tune the rates in `/etc/nginx/conf.d/wujinjunmc-ghio-visits-limits.conf` for your traffic. A
 `429` is expected when a client floods the endpoint; the page shows that source
 as unavailable and retries on its normal refresh interval.
 
@@ -375,21 +373,21 @@ as unavailable and retries on its normal refresh interval.
 
 ```bash
 curl -i -H "Origin: https://wujinjun-mc.github.io" \
-  https://visits.example.com/api/stats
+  https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/stats
 
 curl -i -X POST -H "Origin: https://wujinjun-mc.github.io" \
-  https://visits.example.com/api/hit
+  https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/hit
 
 # Wrong method: 405 + Allow: POST
 curl -i -H "Origin: https://wujinjun-mc.github.io" \
-  https://visits.example.com/api/hit
+  https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/hit
 
 # Unknown origin: 403, no Access-Control-Allow-Origin
 curl -i -H "Origin: https://evil.example" \
-  https://visits.example.com/api/stats
+  https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/stats
 
 # Look at the counters (as the service user)
-sudo -u visits sqlite3 /var/lib/visits/visits.db \
+sudo -u wujinjunmc-ghio-visits sqlite3 /var/lib/wujinjunmc-ghio-visits/visits.db \
   "SELECT origin, views, visitors FROM totals ORDER BY views DESC;"
 ```
 
@@ -419,14 +417,14 @@ Install the shared rate-limit zones and the tunnel profile:
 
 ```bash
 sudo install -m 0644 backend/visits/deploy/nginx-visits-limits.conf \
-  /etc/nginx/conf.d/visits-limits.conf
+  /etc/nginx/conf.d/wujinjunmc-ghio-visits-limits.conf
 sudo install -m 0644 backend/visits/deploy/nginx-visits-tunnel.conf.example \
-  /etc/nginx/sites-available/visits-tunnel.conf
-sudoedit /etc/nginx/sites-available/visits-tunnel.conf
-sudo ln -s /etc/nginx/sites-available/visits-tunnel.conf \
-  /etc/nginx/sites-enabled/visits-tunnel.conf
+  /etc/nginx/sites-available/wujinjunmc-ghio-visits-tunnel.conf
+sudoedit /etc/nginx/sites-available/wujinjunmc-ghio-visits-tunnel.conf
+sudo ln -sr /etc/nginx/sites-available/wujinjunmc-ghio-visits-tunnel.conf \
+  /etc/nginx/sites-enabled/wujinjunmc-ghio-visits-tunnel.conf
 # Remove the Mode A profile if it is enabled on this host.
-sudo rm -f /etc/nginx/sites-enabled/visits.conf
+sudo rm -f /etc/nginx/sites-enabled/wujinjunmc-ghio-visits.conf
 sudo nginx -t
 sudo systemctl reload nginx
 ```
@@ -464,7 +462,7 @@ Dashboard-managed tunnel:
 
 1. Cloudflare Zero Trust -> Networks -> Tunnels -> select the tunnel.
 2. Public Hostname -> Add:
-   - Subdomain: `visits`
+   - Subdomain: `wujinjunmc-ghio-visits`
    - Domain: your Cloudflare zone
    - Path: leave empty (recommended)
    - Service type: `HTTP`
@@ -475,7 +473,7 @@ Locally-managed tunnel: add this rule to `/etc/cloudflared/config.yml` before
 the final catch-all, keep any existing routes, and restart the connector:
 
 ```yaml
-- hostname: visits.example.com
+- hostname: wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com
   service: http://127.0.0.1:8080
 - service: http_status:404
 ```
@@ -483,7 +481,7 @@ the final catch-all, keep any existing routes, and restart the connector:
 If the hostname has no DNS record yet, create the proxied route:
 
 ```bash
-cloudflared tunnel route dns <TUNNEL-NAME-OR-UUID> visits.example.com
+cloudflared tunnel route dns <TUNNEL-NAME-OR-UUID> wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com
 ```
 
 Alternatively create a proxied CNAME to `<TUNNEL-UUID>.cfargotunnel.com` in
@@ -495,7 +493,7 @@ The optional `path: ^/api/` form in
 paths at the tunnel as well. Use a dedicated hostname rather than a path
 prefix so the nginx exact locations and the frontend endpoint stay simple.
 The hostname must be on a Cloudflare-managed zone and covered by an edge
-certificate; a first-level subdomain such as `visits.example.com` is covered
+certificate; a first-level subdomain such as `wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com` is covered
 by Universal SSL, while deeper names may require Total TLS.
 
 Outbound transport:
@@ -546,18 +544,18 @@ Public endpoint checks through the tunnel:
 
 ```bash
 curl -i -H "Origin: https://wujinjun-mc.github.io" \
-  https://visits.example.com/api/stats
+  https://wujinjunmc-ghio-visits.example.com/api/stats
 
 curl -i -X POST -H "Origin: https://wujinjun-mc.github.io" \
-  https://visits.example.com/api/hit
+  https://wujinjunmc-ghio-visits.example.com/api/hit
 
 # Unknown origin: 403, no Access-Control-Allow-Origin
 curl -i -H "Origin: https://evil.example" \
-  https://visits.example.com/api/stats
+  https://wujinjunmc-ghio-visits.example.com/api/stats
 
 # Not exposed through the tunnel: both 404
-curl -i https://visits.example.com/healthz
-curl -i https://visits.example.com/
+curl -i https://wujinjunmc-ghio-visits.example.com/healthz
+curl -i https://wujinjunmc-ghio-visits.example.com/
 ```
 
 Health stays local:
@@ -572,12 +570,12 @@ Rate limiting (expect some 429 responses after the burst):
 for i in $(seq 1 40); do
   curl -s -o /dev/null -w "%{http_code}\n" \
     -H "Origin: https://wujinjun-mc.github.io" \
-    https://visits.example.com/api/hit
+    https://wujinjunmc-ghio-visits.example.com/api/hit
 done
 ```
 
 Frontend: set `config.visitorStats.sources[0].endpoint` to
-`https://visits.example.com`, add the site origin to
+`https://wujinjunmc-ghio-visits.example.com`, add the site origin to
 `VISITS_ALLOWED_ORIGINS` if it is not already listed, reload the page, and
 confirm the card updates. Multiple sources remain independent.
 
@@ -603,14 +601,14 @@ visitorStats: {
         {
             id: "primary",
             label: "Primary node",
-            endpoint: "https://visits.example.com",
+            endpoint: "https://wujinjunmc-ghio-visits.example.com",
             track: true,
             note: "Independent deployment"
         },
         {
             id: "backup",
             label: "Backup node",
-            endpoint: "https://visits2.example.com",
+            endpoint: "https://wujinjunmc-ghio-visits2.example.com",
             track: true,
             note: "Independent deployment"
         }
@@ -670,25 +668,25 @@ counter partition, and CORS only allows listed origins.
 Stop writes or use SQLite's online backup:
 
 ```bash
-sudo -u visits sqlite3 /var/lib/visits/visits.db \
-  ".backup '/var/backups/visits.db'"
+sudo -u wujinjunmc-ghio-visits sqlite3 /var/lib/wujinjunmc-ghio-visits/visits.db \
+  ".backup '/var/backups/wujinjunmc-ghio-visits.db'"
 ```
 
 Back up the salt too. It is the HMAC key:
 
 ```bash
-sudo install -d -m 0700 /var/backups/visits
-sudo cp -a /var/lib/visits/salt /var/backups/visits/salt
+sudo install -d -m 0700 /var/backups/wujinjunmc-ghio-visits
+sudo cp -a /var/lib/wujinjunmc-ghio-visits/salt /var/backups/visits/salt
 ```
 
 To restore, stop the service, replace `visits.db` (and the salt if you want to
 keep dedupe continuity), fix ownership, and start the service:
 
 ```bash
-sudo systemctl stop visits
-sudo install -o visits -g visits -m 0600 /var/backups/visits.db /var/lib/visits/visits.db
-sudo install -o visits -g visits -m 0600 /var/backups/visits/salt /var/lib/visits/salt
-sudo systemctl start visits
+sudo systemctl stop wujinjunmc-ghio-visits
+sudo install -o wujinjunmc-ghio-visits -g wujinjunmc-ghio-visits -m 0600 /var/backups/visits.db /var/lib/wujinjunmc-ghio-visits/visits.db
+sudo install -o wujinjunmc-ghio-visits -g wujinjunmc-ghio-visits -m 0600 /var/backups/visits/salt /var/lib/wujinjunmc-ghio-visits/salt
+sudo systemctl start wujinjunmc-ghio-visits
 ```
 
 Losing the salt does not lose counts, but existing visitors cannot be matched,
@@ -697,9 +695,9 @@ so they may be counted as new.
 ### Updating the service
 
 ```bash
-sudo install -m 0644 backend/visits/*.py /opt/visits/
-sudo systemctl restart visits
-sudo systemctl status visits --no-pager
+sudo install -m 0644 backend/visits/*.py /opt/wujinjunmc-ghio-visits/
+sudo systemctl restart wujinjunmc-ghio-visits
+sudo systemctl status wujinjunmc-ghio-visits --no-pager
 ```
 
 If a future release changes `PRAGMA user_version`, back up the database first
@@ -713,7 +711,7 @@ schema.
 - To remove a site's data entirely:
 
 ```bash
-sudo -u visits sqlite3 /var/lib/visits/visits.db \
+sudo -u wujinjunmc-ghio-visits sqlite3 /var/lib/wujinjunmc-ghio-visits/visits.db \
   "PRAGMA foreign_keys=ON; DELETE FROM origins WHERE origin='https://old.example';"
 ```
 
@@ -721,8 +719,8 @@ sudo -u visits sqlite3 /var/lib/visits/visits.db \
 
 Application logs contain method, path, status, and origin only. They never
 contain IPs, User-Agents, query strings, or the salt. nginx still logs client
-IPs to `/var/log/nginx/visits.access.log` (Mode A) or
-`/var/log/nginx/visits-tunnel.access.log` (Mode B); apply your normal log
+IPs to `/var/log/nginx/wujinjunmc-ghio-visits.access.log` (Mode A) or
+`/var/log/nginx/wujinjunmc-ghio-visits-tunnel.access.log` (Mode B); apply your normal log
 rotation and retention policy.
 
 ## Security and privacy
@@ -748,7 +746,7 @@ rotation and retention policy.
   inherently best-effort.
 - Do not expose the Python port directly. If `VISITS_TRUST_PROXY=1` while the
   port is public, clients can forge `X-Real-IP`.
-- Never commit `/var/lib/visits` contents (database, WAL files, salt) or the
+- Never commit `/var/lib/wujinjunmc-ghio-visits` contents (database, WAL files, salt) or the
   environment file.
 
 ## Troubleshooting
@@ -758,7 +756,7 @@ rotation and retention policy.
 | `403 origin_not_allowed` | The exact page origin is missing from `VISITS_ALLOWED_ORIGINS`; schemes and ports must match. |
 | Every visitor looks like one | `VISITS_TRUST_PROXY` is `0`, or Mode B is missing `CF-Connecting-IP`/realip. Set it to `1`; in Mode B confirm `real_ip_header CF-Connecting-IP` and the access log. |
 | `429` responses | nginx rate/connection limits; raise the rates or burst values if legitimate traffic is affected. |
-| `500 internal_error` | `journalctl -u visits`; check `/var/lib/visits` ownership and free space. |
+| `500 internal_error` | `journalctl -u wujinjunmc-ghio-visits`; check `/var/lib/wujinjunmc-ghio-visits` ownership and free space. |
 | `database is locked` at startup | A second process is using the same data directory; stop it. |
 | Card says unavailable | Open the browser network/console panel; check CORS (origin), HTTPS/mixed content, and the backend status. |
 | Empty or zero counts | Call `/api/hit` with curl and an allowed `Origin`; confirm the database row exists. |

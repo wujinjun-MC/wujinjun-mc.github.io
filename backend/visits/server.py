@@ -39,7 +39,7 @@ from config import (
 )
 from store import StoreError, VisitsStore
 
-LOGGER = logging.getLogger("visits.server")
+LOGGER = logging.getLogger("wujinjunmc-ghio-visits.server")
 
 MAX_BODY_BYTES = 1024
 REQUEST_TIMEOUT_SECONDS = 15

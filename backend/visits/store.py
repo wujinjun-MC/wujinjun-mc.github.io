@@ -24,7 +24,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-LOGGER = logging.getLogger("visits.store")
+LOGGER = logging.getLogger("wujinjunmc-ghio-visits.store")
 
 SCHEMA_VERSION = 1
 HASH_LENGTH = 32

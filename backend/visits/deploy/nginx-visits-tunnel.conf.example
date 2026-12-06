@@ -4,15 +4,15 @@
 #   Browser -> Cloudflare edge (HTTPS) -> existing cloudflared -> this nginx
 #           -> Python API on 127.0.0.1:8090
 #
-# Install as /etc/nginx/sites-available/visits-tunnel.conf, then:
-#   ln -s /etc/nginx/sites-available/visits-tunnel.conf /etc/nginx/sites-enabled/visits-tunnel.conf
+# Install as /etc/nginx/sites-available/wujinjunmc-ghio-visits-tunnel.conf, then:
+#   ln -s /etc/nginx/sites-available/wujinjunmc-ghio-visits-tunnel.conf /etc/nginx/sites-enabled/wujinjunmc-ghio-visits-tunnel.conf
 #   nginx -t && systemctl reload nginx
 #
 # Do not enable the Mode A TLS site config on the same public hostname. This
 # listener is loopback-only and has no TLS; Cloudflare terminates public TLS.
 #
 # The rate-limit zones referenced below are shared with Mode A and defined in
-# /etc/nginx/conf.d/visits-limits.conf (the http context).
+# /etc/nginx/conf.d/wujinjunmc-ghio-visits-limits.conf (the http context).
 #
 # If cloudflared does not run on this host, or runs in Docker without host
 # networking, adjust set_real_ip_from and make sure a firewall allows only the
@@ -32,11 +32,11 @@ server {
 
     # The access log shows the restored client IP. Keep retention appropriate
     # for your privacy policy.
-    access_log /var/log/nginx/visits-tunnel.access.log;
+    access_log /var/log/nginx/wujinjunmc-ghio-visits-tunnel.access.log;
 
     location = /api/hit {
-        limit_req zone=visits_hit burst=5 nodelay;
-        limit_conn visits_conn 5;
+        limit_req zone=wujinjunmc_ghio_visits_hit burst=5 nodelay;
+        limit_conn wujinjunmc_ghio_visits_conn 5;
         client_max_body_size 1k;
 
         proxy_pass http://127.0.0.1:8090;
@@ -52,8 +52,8 @@ server {
     }
 
     location = /api/stats {
-        limit_req zone=visits_stats burst=20 nodelay;
-        limit_conn visits_conn 10;
+        limit_req zone=wujinjunmc_ghio_visits_stats burst=20 nodelay;
+        limit_conn wujinjunmc_ghio_visits_conn 10;
 
         proxy_pass http://127.0.0.1:8090;
         proxy_http_version 1.1;

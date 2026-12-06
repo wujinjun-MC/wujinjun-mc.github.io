@@ -251,7 +251,7 @@ sudo install -d -o root -g root -m 0755 /etc/wujinjunmc-ghio-visits
 
 ```bash
 sudo install -m 0644 backend/visits/server.py backend/visits/config.py backend/visits/store.py /opt/wujinjunmc-ghio-visits/
-sudo install -m 0600 -o root -g root backend/visits/deploy/visits.env.example /etc/wujinjunmc-ghio-visits/visits.env
+sudo install -m 0640 -o root -g wujinjunmc-ghio-visits backend/visits/deploy/visits.env.example /etc/wujinjunmc-ghio-visits/visits.env
 sudoedit /etc/wujinjunmc-ghio-visits/visits.env
 ```
 
@@ -270,8 +270,7 @@ or `http://localhost:8000` for local preview. The service creates
 Check the configuration as the service user:
 
 ```bash
-. /etc/wujinjunmc-ghio-visits/visits.env
-sudo -u wujinjunmc-ghio-visits /usr/bin/python3 /opt/wujinjunmc-ghio-visits/server.py --check-config
+sudo -u wujinjunmc-ghio-visits bash -c "set -a ; source /etc/wujinjunmc-ghio-visits/visits.env ; set +a ; /usr/bin/python3 /opt/wujinjunmc-ghio-visits/server.py --check-config"
 ```
 
 ### 3. systemd

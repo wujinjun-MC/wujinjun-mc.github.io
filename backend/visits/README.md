@@ -178,8 +178,7 @@ data directory is relative to `server.py`.
 Validate without starting anything:
 
 ```bash
-VISITS_ALLOWED_ORIGINS="https://wujinjun-mc.github.io" \
-  python3 backend/visits/server.py --check-config
+VISITS_ALLOWED_ORIGINS="https://wujinjun-mc.github.io" python3 backend/visits/server.py --check-config
 ```
 
 `--check-config` prints the effective settings (never the salt value) and does
@@ -276,8 +275,7 @@ sudo -u wujinjunmc-ghio-visits bash -c "set -a ; source /etc/wujinjunmc-ghio-vis
 ### 3. systemd
 
 ```bash
-sudo install -m 0644 backend/visits/deploy/visits.service.example \
-  /etc/systemd/system/wujinjunmc-ghio-visits.service
+sudo install -m 0644 backend/visits/deploy/visits.service.example /etc/systemd/system/wujinjunmc-ghio-visits.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now wujinjunmc-ghio-visits
 sudo systemctl status wujinjunmc-ghio-visits --no-pager
@@ -304,8 +302,7 @@ sudo install -d -m 0755 /var/www/certbot
 Install the rate-limit zones (`/etc/nginx/conf.d/` is inside `http {}`):
 
 ```bash
-sudo install -m 0644 backend/visits/deploy/nginx-visits-limits.conf \
-  /etc/nginx/conf.d/wujinjunmc-ghio-visits-limits.conf
+sudo install -m 0644 backend/visits/deploy/nginx-visits-limits.conf /etc/nginx/conf.d/wujinjunmc-ghio-visits-limits.conf
 ```
 
 Create DNS records for `wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com` and open ports 80 and 443. The full
@@ -332,8 +329,7 @@ server {
 Enable it, request the certificate, then disable the bootstrap config:
 
 ```bash
-sudo ln -sr /etc/nginx/sites-available/visits-bootstrap.conf \
-  /etc/nginx/sites-enabled/wujinjunmc-ghio-visits-bootstrap.conf
+sudo ln -sr /etc/nginx/sites-available/visits-bootstrap.conf /etc/nginx/sites-enabled/wujinjunmc-ghio-visits-bootstrap.conf
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot certonly --webroot -w /var/www/certbot -d wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com
 sudo rm /etc/nginx/sites-enabled/wujinjunmc-ghio-visits-bootstrap.conf
@@ -346,8 +342,7 @@ location in the full site config below. Test renewal with
 Install and enable the site:
 
 ```bash
-sudo install -m 0644 backend/visits/deploy/nginx-visits-site.conf.example \
-  /etc/nginx/sites-available/wujinjunmc-ghio-visits.conf
+sudo install -m 0644 backend/visits/deploy/nginx-visits-site.conf.example /etc/nginx/sites-available/wujinjunmc-ghio-visits.conf
 sudoedit /etc/nginx/sites-available/wujinjunmc-ghio-visits.conf
 sudo ln -sr /etc/nginx/sites-available/wujinjunmc-ghio-visits.conf /etc/nginx/sites-enabled/wujinjunmc-ghio-visits.conf
 sudo nginx -t
@@ -372,23 +367,18 @@ as unavailable and retries on its normal refresh interval.
 ### 5. Verify (Mode A)
 
 ```bash
-curl -i -H "Origin: https://wujinjun-mc.github.io" \
-  https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/stats
+curl -i -H "Origin: https://wujinjun-mc.github.io" https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/stats
 
-curl -i -X POST -H "Origin: https://wujinjun-mc.github.io" \
-  https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/hit
+curl -i -X POST -H "Origin: https://wujinjun-mc.github.io" https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/hit
 
 # Wrong method: 405 + Allow: POST
-curl -i -H "Origin: https://wujinjun-mc.github.io" \
-  https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/hit
+curl -i -H "Origin: https://wujinjun-mc.github.io" https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/hit
 
 # Unknown origin: 403, no Access-Control-Allow-Origin
-curl -i -H "Origin: https://evil.example" \
-  https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/stats
+curl -i -H "Origin: https://evil.example" https://wujinjunmc-ghio-wujinjunmc-ghio-visits.example.com/api/stats
 
 # Look at the counters (as the service user)
-sudo -u wujinjunmc-ghio-visits sqlite3 /var/lib/wujinjunmc-ghio-visits/visits.db \
-  "SELECT origin, views, visitors FROM totals ORDER BY views DESC;"
+sudo -u wujinjunmc-ghio-visits sqlite3 /var/lib/wujinjunmc-ghio-visits/visits.db "SELECT origin, views, visitors FROM totals ORDER BY views DESC;"
 ```
 
 ## Deployment without a public IP (Mode B)
@@ -416,13 +406,10 @@ sudo apt install nginx sqlite3
 Install the shared rate-limit zones and the tunnel profile:
 
 ```bash
-sudo install -m 0644 backend/visits/deploy/nginx-visits-limits.conf \
-  /etc/nginx/conf.d/wujinjunmc-ghio-visits-limits.conf
-sudo install -m 0644 backend/visits/deploy/nginx-visits-tunnel.conf.example \
-  /etc/nginx/sites-available/wujinjunmc-ghio-visits-tunnel.conf
+sudo install -m 0644 backend/visits/deploy/nginx-visits-limits.conf /etc/nginx/conf.d/wujinjunmc-ghio-visits-limits.conf
+sudo install -m 0644 backend/visits/deploy/nginx-visits-tunnel.conf.example /etc/nginx/sites-available/wujinjunmc-ghio-visits-tunnel.conf
 sudoedit /etc/nginx/sites-available/wujinjunmc-ghio-visits-tunnel.conf
-sudo ln -sr /etc/nginx/sites-available/wujinjunmc-ghio-visits-tunnel.conf \
-  /etc/nginx/sites-enabled/wujinjunmc-ghio-visits-tunnel.conf
+sudo ln -sr /etc/nginx/sites-available/wujinjunmc-ghio-visits-tunnel.conf /etc/nginx/sites-enabled/wujinjunmc-ghio-visits-tunnel.conf
 # Remove the Mode A profile if it is enabled on this host.
 sudo rm -f /etc/nginx/sites-enabled/wujinjunmc-ghio-visits.conf
 sudo nginx -t
@@ -524,16 +511,12 @@ Outbound transport:
 Local origin checks:
 
 ```bash
-curl -i -H "Origin: https://wujinjun-mc.github.io" \
-  http://127.0.0.1:8080/api/stats
+curl -i -H "Origin: https://wujinjun-mc.github.io" http://127.0.0.1:8080/api/stats
 
-curl -i -X POST -H "Origin: https://wujinjun-mc.github.io" \
-  http://127.0.0.1:8080/api/hit
+curl -i -X POST -H "Origin: https://wujinjun-mc.github.io" http://127.0.0.1:8080/api/hit
 
 # Simulate the edge header. Only local callers can do this.
-curl -i -H "Origin: https://wujinjun-mc.github.io" \
-  -H "CF-Connecting-IP: 203.0.113.7" \
-  http://127.0.0.1:8080/api/hit
+curl -i -H "Origin: https://wujinjun-mc.github.io" -H "CF-Connecting-IP: 203.0.113.7" http://127.0.0.1:8080/api/hit
 ```
 
 The access log should show `203.0.113.7` for the simulated request. Two
@@ -543,15 +526,12 @@ two visitors; repeating one value should only increment views.
 Public endpoint checks through the tunnel:
 
 ```bash
-curl -i -H "Origin: https://wujinjun-mc.github.io" \
-  https://wujinjunmc-ghio-visits.example.com/api/stats
+curl -i -H "Origin: https://wujinjun-mc.github.io" https://wujinjunmc-ghio-visits.example.com/api/stats
 
-curl -i -X POST -H "Origin: https://wujinjun-mc.github.io" \
-  https://wujinjunmc-ghio-visits.example.com/api/hit
+curl -i -X POST -H "Origin: https://wujinjun-mc.github.io" https://wujinjunmc-ghio-visits.example.com/api/hit
 
 # Unknown origin: 403, no Access-Control-Allow-Origin
-curl -i -H "Origin: https://evil.example" \
-  https://wujinjunmc-ghio-visits.example.com/api/stats
+curl -i -H "Origin: https://evil.example" https://wujinjunmc-ghio-visits.example.com/api/stats
 
 # Not exposed through the tunnel: both 404
 curl -i https://wujinjunmc-ghio-visits.example.com/healthz
@@ -568,9 +548,7 @@ Rate limiting (expect some 429 responses after the burst):
 
 ```bash
 for i in $(seq 1 40); do
-  curl -s -o /dev/null -w "%{http_code}\n" \
-    -H "Origin: https://wujinjun-mc.github.io" \
-    https://wujinjunmc-ghio-visits.example.com/api/hit
+  curl -s -o /dev/null -w "%{http_code}\n" -H "Origin: https://wujinjun-mc.github.io" https://wujinjunmc-ghio-visits.example.com/api/hit
 done
 ```
 
@@ -668,8 +646,7 @@ counter partition, and CORS only allows listed origins.
 Stop writes or use SQLite's online backup:
 
 ```bash
-sudo -u wujinjunmc-ghio-visits sqlite3 /var/lib/wujinjunmc-ghio-visits/visits.db \
-  ".backup '/var/backups/wujinjunmc-ghio-visits.db'"
+sudo -u wujinjunmc-ghio-visits sqlite3 /var/lib/wujinjunmc-ghio-visits/visits.db ".backup '/var/backups/wujinjunmc-ghio-visits.db'"
 ```
 
 Back up the salt too. It is the HMAC key:
@@ -711,8 +688,7 @@ schema.
 - To remove a site's data entirely:
 
 ```bash
-sudo -u wujinjunmc-ghio-visits sqlite3 /var/lib/wujinjunmc-ghio-visits/visits.db \
-  "PRAGMA foreign_keys=ON; DELETE FROM origins WHERE origin='https://old.example';"
+sudo -u wujinjunmc-ghio-visits sqlite3 /var/lib/wujinjunmc-ghio-visits/visits.db "PRAGMA foreign_keys=ON; DELETE FROM origins WHERE origin='https://old.example';"
 ```
 
 ### Logs

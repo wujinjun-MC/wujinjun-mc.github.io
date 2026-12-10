@@ -10,7 +10,7 @@
     - Production=wujinjun-mc.github.io
 - "CSI205" in 2026
     - [x] Testing=wujinjun-mc.github.io
-    - [ ] Production=newmeow999.github.io
+    - [-] Production=neomeow999.github.io
 
 ## Goals
 

@@ -34,3 +34,10 @@
     - [ ] AGENTS.md
     - [ ] CLAUDE.md
 
+## License
+
+[LICENSE](./LICENSE)
+
+Copyright (c) 2026 wujinjun-MC
+
+Granted [NeoMeow999](https://github.com/NeoMeow999) (Another account for production) temporary (now~2027.03.01) permission to: Clone repo and deploy, without LICENSE statement, for coursework github.io demo.
